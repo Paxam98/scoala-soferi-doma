@@ -67,6 +67,15 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; Path(lp).write_bytes(lg.getvalue())
         with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, address=?, phone=?, logo_path=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), ad.strip(), tl.strip(), lp, school_id))
         st.success("Datele si logo-ul scolii au fost actualizate!"); st.rerun()
+    st.divider(); st.subheader("Schimba Parola Contului")
+    pw1, pw2, pw3 = st.columns([1.2, 1.2, 1])
+    np1 = pw1.text_input("Parola noua", type="password", key="np_1")
+    np2 = pw2.text_input("Confirma parola noua", type="password", key="np_2")
+    if pw3.button("Actualizeaza Parola", use_container_width=True):
+        if len(np1.strip()) >= 4 and np1.strip() == np2.strip():
+            with db.conn() as c: c.execute("UPDATE schools SET password=? WHERE id=?", (np1.strip(), school_id))
+            st.success("Parola contului a fost schimbata cu succes!")
+        else: st.error("Parolele nu coincid sau sunt prea scurte (minim 4 caractere).")
     st.divider(); st.subheader("Instructori")
     ic1, ic2, ic3, ic4 = st.columns(4)
     inm = ic1.text_input("Nume instructor", key="ni_nm"); iph = ic2.text_input("Telefon", key="ni_ph"); icr = ic3.text_input("Nr. masina", key="ni_cr"); ict = ic4.text_input("Categorii", key="ni_ct")
