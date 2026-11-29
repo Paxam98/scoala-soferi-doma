@@ -1,3 +1,4 @@
+import white_label_docs as _wld
 import io
 import json
 import os
@@ -182,7 +183,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     half_w = w / 2
 
     def draw_fleet_graphic(gx: float, gy: float, gw: float, gh: float):
-        logo_path = BASE_DIR / "logo_flota.png"
+        logo_path = _wld.get_logo_for_values(values, BASE_DIR / "logo_flota.png")
         if logo_path.exists():
             c.drawImage(str(logo_path), gx, gy, width=gw, height=gh, preserveAspectRatio=True, anchor="c", mask="auto")
 
@@ -264,7 +265,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.rect(20, h - 75, half_w - 40, 52, fill=1, stroke=1)
     c.setFillColor(colors.white)
     c.setFont(bold_font, 13)
-    c.drawCentredString(half_w / 2, h - 44, "S.C. DOMA IMPORT-EXPORT S.R.L.")
+    c.drawCentredString(half_w / 2, h - 44, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(bold_font, 9)
     c.drawCentredString(half_w / 2, h - 62, "ȘCOALA DE CONDUCĂTORI AUTO • CATEGORIILE AM, A1, A2, A, B, BE, C, CE")
     c.setFillColor(colors.black)
@@ -278,7 +279,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.drawString(32, h - 144, "2. CUNOAȘTEREA MOTORULUI – 5 MIN.")
     c.drawString(32, h - 163, "3. PAUZĂ – 10 MIN.")
     c.setFont(font, 8)
-    c.drawString(32, h - 185, "Autorizație A.R.R.: seria AS nr. 10426 / 04.11.2024")
+    c.drawString(32, h - 185, _wld.sd(values, "Autorizație A.R.R.: seria AS nr. 10426 / 04.11.2024"))
 
     # Caseta Tarife oficiale (doar cele 3 cerute de tine!)
     c.setFillColorRGB(0.95, 0.97, 1.0)
@@ -331,7 +332,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
 
     # Numele scolii mare + categorii
     c.setFont(bold_font, 19)
-    c.drawCentredString(ox + half_w / 2, h - 82, "S.C. DOMA")
+    c.drawCentredString(ox + half_w / 2, h - 82, _wld.sd(values, "S.C. DOMA"))
     c.drawCentredString(ox + half_w / 2, h - 105, "IMPORT-EXPORT S.R.L.")
     c.setFont(bold_font, 9.5)
     c.drawCentredString(ox + half_w / 2, h - 126, "Categoriile: AM, A1, A2, A, B, BE, C, CE")
@@ -380,8 +381,8 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
         for val, cw in zip(prow, pcols): c.rect(cx, py - 18, cw, 18); c.drawCentredString(cx + cw/2, py - 12, val); cx += cw
         py -= 18
     ox = half_w
-    c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L.")
-    c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, "Autorizatia: seria AS, nr. 10426 / 04.11.2024"); c.drawString(ox + 32, h - 73, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea"); c.drawString(ox + 32, h - 88, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com")
+    c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
+    c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
@@ -557,10 +558,10 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 9.5)
     c.drawString(30, y, "Școala de conducători auto:")
     c.setFont(font, 10.5)
-    c.drawString(155, y, "S.C. DOMA IMPORT-EXPORT S.R.L.")
+    c.drawString(155, y, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     y -= 15
     c.setFont(font, 9)
-    c.drawString(30, y, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la .......................")
+    c.drawString(30, y, _wld.sd(values, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la ......................."))
 
     y -= 26
     c.setFont(font, 12.5)
@@ -652,7 +653,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 10.5)
     cat_txt = values.get("categorie") or ".........."
     c.drawString(52, h - 140, "Se certifică absolvirea cursurilor de pregătire teoretică și practică în vederea susținerii examenului")
-    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   S.C. DOMA IMPORT-EXPORT")
+    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   {_wld.sd(values, "S.C. DOMA IMPORT-EXPORT")}")
     c.drawString(40, h - 176, "S.R.L.   în perioada   ..................................................")
     c.drawString(40, h - 205, "Data eliberării   ...................................")
 
@@ -886,7 +887,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     c.drawString(42, y, "Menționez că pregătirea necesară susținerii acestui examen am efectuat-o în cadrul Școlii de conducători auto")
     y -= 17
     draw_mixed(30, y, [
-        ("S.C. DOMA IMPORT-EXPORT S.R.L.", True),
+        (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
         ("   cu instructorul auto ........................................................................", False),
     ])
 
@@ -1068,7 +1069,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
     folder_name = f"{safe_name}_{cnp}" if cnp else safe_name
-    elev_dir = DOSARE_DIR / folder_name
+    sid_w = str(values.get("_school_id", 1))
+    base_s = DOSARE_DIR if sid_w == "1" else (DOSARE_DIR / f"scoala_{sid_w}")
+    elev_dir = base_s / folder_name
     elev_dir.mkdir(parents=True, exist_ok=True)
 
     docs_to_create = [
@@ -1079,7 +1082,8 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     zip_buf = io.BytesIO()
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
-            doc_bytes = render_docx(tpl_path, values)
+            import white_label_docs as _wld
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -1106,7 +1110,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     if target_folder:
-        out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / target_folder
+        sid_w = str(values.get("_school_id", 1))
+        base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
+        out_dir = base_s / target_folder
         if (out_dir / "date_elev.json").exists():
             saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
             saved.update({k: v for k, v in values.items() if v})
@@ -1120,8 +1126,8 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     pdf_path.write_bytes(pdf_bytes)
     return pdf_path, pdf_bytes            # ==================== FOAIA 1 - VERSO (Date cursant pe interiorul copertei stanga | Fisa examen dreapta) ====================
     c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash()
-    c.rect(22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(32, h - 42, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L.")
-    c.setFont(font, 8.2); c.drawString(32, h - 58, "Autorizatia: seria AS, nr. 10426 / 04.11.2024"); c.drawString(32, h - 73, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea"); c.drawString(32, h - 88, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com")
+    c.rect(22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
+    c.setFont(font, 8.2); c.drawString(32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(bold_font, 8.5); c.drawCentredString(half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
@@ -1302,10 +1308,10 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 9.5)
     c.drawString(30, y, "Școala de conducători auto:")
     c.setFont(font, 10.5)
-    c.drawString(155, y, "S.C. DOMA IMPORT-EXPORT S.R.L.")
+    c.drawString(155, y, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     y -= 15
     c.setFont(font, 9)
-    c.drawString(30, y, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la .......................")
+    c.drawString(30, y, _wld.sd(values, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la ......................."))
 
     y -= 26
     c.setFont(font, 12.5)
@@ -1397,7 +1403,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 10.5)
     cat_txt = values.get("categorie") or ".........."
     c.drawString(52, h - 140, "Se certifică absolvirea cursurilor de pregătire teoretică și practică în vederea susținerii examenului")
-    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   S.C. DOMA IMPORT-EXPORT")
+    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   {_wld.sd(values, "S.C. DOMA IMPORT-EXPORT")}")
     c.drawString(40, h - 176, "S.R.L.   în perioada   ..................................................")
     c.drawString(40, h - 205, "Data eliberării   ...................................")
 
@@ -1631,7 +1637,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     c.drawString(42, y, "Menționez că pregătirea necesară susținerii acestui examen am efectuat-o în cadrul Școlii de conducători auto")
     y -= 17
     draw_mixed(30, y, [
-        ("S.C. DOMA IMPORT-EXPORT S.R.L.", True),
+        (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
         ("   cu instructorul auto ........................................................................", False),
     ])
 
@@ -1813,7 +1819,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
     folder_name = f"{safe_name}_{cnp}" if cnp else safe_name
-    elev_dir = DOSARE_DIR / folder_name
+    sid_w = str(values.get("_school_id", 1))
+    base_s = DOSARE_DIR if sid_w == "1" else (DOSARE_DIR / f"scoala_{sid_w}")
+    elev_dir = base_s / folder_name
     elev_dir.mkdir(parents=True, exist_ok=True)
 
     docs_to_create = [
@@ -1824,7 +1832,8 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     zip_buf = io.BytesIO()
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
-            doc_bytes = render_docx(tpl_path, values)
+            import white_label_docs as _wld
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -1851,7 +1860,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     if target_folder:
-        out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / target_folder
+        sid_w = str(values.get("_school_id", 1))
+        base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
+        out_dir = base_s / target_folder
         if (out_dir / "date_elev.json").exists():
             saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
             saved.update({k: v for k, v in values.items() if v})
@@ -1898,8 +1909,8 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
         c.setFont(bold_font if not gp else font, 5.7); c.rect(ox + 18, ey - 15.5, 315, 15.5); c.drawString(ox + 22, ey - 11, gt); c.rect(ox + 333, ey - 15.5, 70, 15.5); c.drawCentredString(ox + 368, ey - 11, gp); ey -= 15.5
     c.showPage()
     c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); draw_practica_page(0, "10"); ox = half_w
-    c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L.")
-    c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, "Autorizatia: seria AS, nr. 10426 / 04.11.2024"); c.drawString(ox + 32, h - 73, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea"); c.drawString(ox + 32, h - 88, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com")
+    c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
+    c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
@@ -2047,10 +2058,10 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 9.5)
     c.drawString(30, y, "Școala de conducători auto:")
     c.setFont(font, 10.5)
-    c.drawString(155, y, "S.C. DOMA IMPORT-EXPORT S.R.L.")
+    c.drawString(155, y, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     y -= 15
     c.setFont(font, 9)
-    c.drawString(30, y, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la .......................")
+    c.drawString(30, y, _wld.sd(values, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la ......................."))
 
     y -= 26
     c.setFont(font, 12.5)
@@ -2142,7 +2153,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 10.5)
     cat_txt = values.get("categorie") or ".........."
     c.drawString(52, h - 140, "Se certifică absolvirea cursurilor de pregătire teoretică și practică în vederea susținerii examenului")
-    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   S.C. DOMA IMPORT-EXPORT")
+    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   {_wld.sd(values, "S.C. DOMA IMPORT-EXPORT")}")
     c.drawString(40, h - 176, "S.R.L.   în perioada   ..................................................")
     c.drawString(40, h - 205, "Data eliberării   ...................................")
 
@@ -2376,7 +2387,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     c.drawString(42, y, "Menționez că pregătirea necesară susținerii acestui examen am efectuat-o în cadrul Școlii de conducători auto")
     y -= 17
     draw_mixed(30, y, [
-        ("S.C. DOMA IMPORT-EXPORT S.R.L.", True),
+        (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
         ("   cu instructorul auto ........................................................................", False),
     ])
 
@@ -2558,7 +2569,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
     folder_name = f"{safe_name}_{cnp}" if cnp else safe_name
-    elev_dir = DOSARE_DIR / folder_name
+    sid_w = str(values.get("_school_id", 1))
+    base_s = DOSARE_DIR if sid_w == "1" else (DOSARE_DIR / f"scoala_{sid_w}")
+    elev_dir = base_s / folder_name
     elev_dir.mkdir(parents=True, exist_ok=True)
 
     docs_to_create = [
@@ -2569,7 +2582,8 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     zip_buf = io.BytesIO()
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
-            doc_bytes = render_docx(tpl_path, values)
+            import white_label_docs as _wld
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -2596,7 +2610,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     if target_folder:
-        out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / target_folder
+        sid_w = str(values.get("_school_id", 1))
+        base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
+        out_dir = base_s / target_folder
         if (out_dir / "date_elev.json").exists():
             saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
             saved.update({k: v for k, v in values.items() if v})
@@ -2610,8 +2626,8 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     pdf_path.write_bytes(pdf_bytes)
     return pdf_path, pdf_bytes    # ==================== FOAIA 1 - VERSO ====================
     c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash()
-    c.rect(22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(32, h - 42, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L.")
-    c.setFont(font, 8.2); c.drawString(32, h - 58, "Autorizatia: seria AS, nr. 10426 / 04.11.2024"); c.drawString(32, h - 73, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea"); c.drawString(32, h - 88, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com")
+    c.rect(22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
+    c.setFont(font, 8.2); c.drawString(32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(bold_font, 8.5); c.drawCentredString(half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
@@ -2791,10 +2807,10 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 9.5)
     c.drawString(30, y, "Școala de conducători auto:")
     c.setFont(font, 10.5)
-    c.drawString(155, y, "S.C. DOMA IMPORT-EXPORT S.R.L.")
+    c.drawString(155, y, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     y -= 15
     c.setFont(font, 9)
-    c.drawString(30, y, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la .......................")
+    c.drawString(30, y, _wld.sd(values, "Autorizație:   AS 10426   emisă de   ARR   valabilă din   04.11.2024   până la ......................."))
 
     y -= 26
     c.setFont(font, 12.5)
@@ -2886,7 +2902,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 10.5)
     cat_txt = values.get("categorie") or ".........."
     c.drawString(52, h - 140, "Se certifică absolvirea cursurilor de pregătire teoretică și practică în vederea susținerii examenului")
-    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   S.C. DOMA IMPORT-EXPORT")
+    c.drawString(40, h - 158, f"pentru obținerea permisului de conducere categoria   {cat_txt}   organizat de   {_wld.sd(values, "S.C. DOMA IMPORT-EXPORT")}")
     c.drawString(40, h - 176, "S.R.L.   în perioada   ..................................................")
     c.drawString(40, h - 205, "Data eliberării   ...................................")
 
@@ -3120,7 +3136,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     c.drawString(42, y, "Menționez că pregătirea necesară susținerii acestui examen am efectuat-o în cadrul Școlii de conducători auto")
     y -= 17
     draw_mixed(30, y, [
-        ("S.C. DOMA IMPORT-EXPORT S.R.L.", True),
+        (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
         ("   cu instructorul auto ........................................................................", False),
     ])
 
@@ -3302,7 +3318,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
     folder_name = f"{safe_name}_{cnp}" if cnp else safe_name
-    elev_dir = DOSARE_DIR / folder_name
+    sid_w = str(values.get("_school_id", 1))
+    base_s = DOSARE_DIR if sid_w == "1" else (DOSARE_DIR / f"scoala_{sid_w}")
+    elev_dir = base_s / folder_name
     elev_dir.mkdir(parents=True, exist_ok=True)
 
     docs_to_create = [
@@ -3313,7 +3331,8 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     zip_buf = io.BytesIO()
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
-            doc_bytes = render_docx(tpl_path, values)
+            import white_label_docs as _wld
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -3340,7 +3359,9 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     if target_folder:
-        out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / target_folder
+        sid_w = str(values.get("_school_id", 1))
+        base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
+        out_dir = base_s / target_folder
         if (out_dir / "date_elev.json").exists():
             saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
             saved.update({k: v for k, v in values.items() if v})
