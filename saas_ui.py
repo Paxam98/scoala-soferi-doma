@@ -62,3 +62,77 @@ def render_students_and_exams_tab(school_id=1):
         with db.conn() as c:
             for did, val in new_st.items(): c.execute("UPDATE student_docs SET status=? WHERE id=?", (val, did))
         st.success("Status documente actualizat!")
+
+def render_school_and_saas_tab(school_id=1, is_superadmin=False):
+    db.init_db(); db.ensure_saas_cols(); sch = db.get_school(school_id)
+    st.subheader("Setari Scoala Mea (Logo - Date Firma pe Documente)")
+    c1, c2, c3 = st.columns(3)
+    nm = c1.text_input("Denumire firma", value=sch.get("name",""), key="my_nm")
+    cu = c2.text_input("CUI", value=sch.get("cui",""), key="my_cu")
+    ar = c3.text_input("Autorizatie ARR", value=sch.get("auth_arr",""), key="my_ar")
+    c4, c5, c6, c7 = st.columns(4)
+    ad = c4.text_input("Adresa sediu", value=sch.get("address",""), key="my_ad")
+    tl = c5.text_input("Telefon", value=sch.get("phone",""), key="my_tl")
+    mt = c6.text_input("Motto bara sus", value=sch.get("motto",""), key="my_mt")
+    lg = c7.file_uploader("Logo (PNG/JPG)", type=["png","jpg","jpeg"], key="my_lg")
+    if st.button("Salveaza Datele si Logo-ul Scolii", type="primary"):
+        lp = sch.get("logo_path") or "logo_flota.png"; lb = sch.get("logo_b64") or ""
+        if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; raw_b = lg.getvalue(); Path(lp).write_bytes(raw_b); lb = base64.b64encode(raw_b).decode()
+        with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, address=?, phone=?, motto=?, logo_path=?, logo_b64=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), ad.strip(), tl.strip(), mt.strip(), lp, lb, school_id))
+        st.success("Datele si logo-ul scolii au fost actualizate!"); st.rerun()
+    st.divider(); st.subheader("Schimba Parola Contului")
+    pw1, pw2, pw3 = st.columns([1.2, 1.2, 1])
+    np1 = pw1.text_input("Parola noua", type="password", key="np_1"); np2 = pw2.text_input("Confirma parola", type="password", key="np_2")
+    if pw3.button("Actualizeaza Parola", use_container_width=True):
+        if len(np1.strip()) >= 4 and np1.strip() == np2.strip():
+            with db.conn() as c: c.execute("UPDATE schools SET password=? WHERE id=?", (np1.strip(), school_id))
+            st.success("Parola a fost schimbata!")
+        else: st.error("Parolele nu coincid (minim 4 caractere).")
+    st.divider(); st.subheader("Instructori Auto - Profesori Legislatie Rutiera")
+    ic1, ic2, ic3, ic4, ic5 = st.columns([1.1, 1.3, 1, 1, 1])
+    irol = ic1.selectbox("Rol", ["Instructor auto", "Profesor legislatie"], key="ni_rl")
+    inm = ic2.text_input("Nume si prenume", key="ni_nm"); iph = ic3.text_input("Telefon", key="ni_ph"); icr = ic4.text_input("Nr. masina / Atestat", key="ni_cr"); ict = ic5.text_input("Categorii", key="ni_ct")
+    if st.button("Adauga Personal") and inm.strip():
+        cat_val = f"{irol} ({ict.strip()})" if ict.strip() else irol
+        with db.conn() as c: c.execute("INSERT INTO instructors (school_id, name, phone, car_plate, categories) VALUES (?,?,?,?,?)", (school_id, inm.strip(), iph.strip(), icr.strip(), cat_val))
+        st.success("Adaugat!"); st.rerun()
+    with db.conn() as c: ir = [dict(r) for r in c.execute("SELECT name, categories AS rol_categorii, phone, car_plate FROM instructors WHERE school_id=?", (school_id,)).fetchall()]
+    if ir: st.table(ir)
+    if is_superadmin:
+        st.divider(); st.subheader("Panou Proprietar DigitalPax - Scoli Cliente SaaS")
+        with db.conn() as c: sr = [dict(r) for r in c.execute("SELECT id, code, name, username, cui, auth_arr, address, phone, motto, plan, active FROM schools").fetchall()]
+        st.table([{k: v for k, v in x.items() if k != "motto"} for x in sr])
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        s_cd = sc1.text_input("Cod scoala", key="ns_cd"); s_nm = sc2.text_input("Denumire firma", key="ns_nm")
+        s_us = sc3.text_input("User login client", key="ns_us"); s_pw = sc4.text_input("Parola client", key="ns_pw")
+        sc5, sc6, sc7, sc8 = st.columns(4)
+        s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_mt = sc7.text_input("Motto scoala", key="ns_mt"); s_lg = sc8.file_uploader("Logo client", type=["png","jpg","jpeg"], key="ns_lg")
+        s_ad = st.text_input("Adresa sediu", key="ns_ad"); s_ph = st.text_input("Telefon client", key="ns_ph")
+        if st.button("Creeaza Cont Scoala Clienta", type="primary") and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
+            lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
+            with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, auth_arr, address, phone, motto, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_ar.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), lb))
+            st.success("Cont client DigitalPax creat!"); st.rerun()
+        clients = [x for x in sr if x["id"] != 1]
+        if clients:
+            st.markdown("**Editeaza sau Activeaza / Suspenda o Scoala Clienta:**")
+            sel_c = st.selectbox("Alege scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
+            cid = int(sel_c.split(" - "))
+            cur_c = next(x for x in clients if x["id"] == cid)
+            e1, e2, e3, e4 = st.columns(4)
+            enm = e1.text_input("Nume firma", value=cur_c.get("name") or "", key=f"enm_{cid}")
+            ecu = e2.text_input("CUI", value=cur_c.get("cui") or "", key=f"ecu_{cid}")
+            ear = e3.text_input("Autorizatie ARR", value=cur_c.get("auth_arr") or "", key=f"ear_{cid}")
+            eph = e4.text_input("Telefon", value=cur_c.get("phone") or "", key=f"eph_{cid}")
+            e5, e6, e7 = st.columns(3)
+            ead = e5.text_input("Adresa", value=cur_c.get("address") or "", key=f"ead_{cid}")
+            emt = e6.text_input("Motto", value=cur_c.get("motto") or "", key=f"emt_{cid}")
+            epw = e7.text_input("Reseteaza parola (optional)", key=f"epw_{cid}")
+            b1, b2 = st.columns(2)
+            if b1.button("Salveaza Modificarile Firmei", type="primary", key=f"bsv_{cid}"):
+                with db.conn() as c:
+                    c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, phone=?, address=?, motto=? WHERE id=?", (enm.strip(), ecu.strip(), ear.strip(), eph.strip(), ead.strip(), emt.strip(), cid))
+                    if epw.strip(): c.execute("UPDATE schools SET password=? WHERE id=?", (epw.strip(), cid))
+                st.success("Datele firmei au fost actualizate!"); st.rerun()
+            if b2.button(f"Schimba Status Abonament (acum: {'ACTIV' if cur_c.get('active') else 'SUSPENDAT'})", key=f"btg_{cid}"):
+                with db.conn() as c: c.execute("UPDATE schools SET active = CASE WHEN active=1 THEN 0 ELSE 1 END WHERE id=?", (cid,))
+                st.success("Status abonament schimbat!"); st.rerun()
