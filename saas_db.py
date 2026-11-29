@@ -1,3 +1,27 @@
+import sqlite3, json, re
+from datetime import datetime
+from pathlib import Path
+
+DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
+DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
+DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
+
+def conn():
+    c = sqlite3.connect(DB_PATH)
+    c.row_factory = sqlite3.Row
+    return c
+
+def init_db():
+    with conn() as c:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS schools (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, cui TEXT, reg_com TEXT, auth_arr TEXT, address TEXT, phone TEXT, email TEXT, logo_path TEXT, active INTEGER DEFAULT 1, plan TEXT DEFAULT 'PRO', expires_at TEXT);
+        CREATE TABLE IF NOT EXISTS instructors (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, name TEXT, phone TEXT, car_plate TEXT, categories TEXT, active INTEGER DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, nr_registru TEXT, nr_unic_arr TEXT, serie_grupa TEXT, data_contract TEXT, nume TEXT, prenume TEXT, cnp TEXT, telefon TEXT, email TEXT, adresa TEXT, categorie TEXT, instructor_id INTEGER, status TEXT DEFAULT 'Activ', ore_practica_efectuate INTEGER DEFAULT 0, ore_practica_total INTEGER DEFAULT 30, data_examen_teorie TEXT DEFAULT '', rezultat_teorie TEXT DEFAULT 'Programat', data_examen_practic TEXT DEFAULT '', rezultat_practic TEXT DEFAULT 'Programat', folder_path TEXT, raw_json TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS student_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER, doc_name TEXT, status TEXT DEFAULT 'Lipsa', updated_at TEXT);
+        """)
+        if not c.execute("SELECT id FROM schools WHERE code='doma'").fetchone():
+            c.execute("INSERT INTO schools (code,name,cui,reg_com,auth_arr,address,phone,email,logo_path,active,plan) VALUES (?,?,?,?,?,?,?,?,?,1,'OWNER')", ('doma','S.C. DOMA IMPORT-EXPORT S.R.L.','4607359','J38/868/1993','Seria AS nr. 10426 / 04.11.2024','Str. Ferdinand nr. 62, Ramnicu Valcea, Jud. Valcea','0350 407 582','domaimportexport2007@yahoo.com','logo_flota.png'))
+    sync_existing_folders()
 
 def ensure_exam_cols():
     with conn() as c:
@@ -5,25 +29,64 @@ def ensure_exam_cols():
         for col, dflt in [("data_examen_teorie","''"),("rezultat_teorie","'Programat'"),("data_examen_practic","''"),("rezultat_practic","'Programat'")]:
             if col not in cols: c.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT DEFAULT {dflt}")
 
-def get_upcoming_exams(school_id=1, days=4):
-    ensure_exam_cols()
-    today = datetime.now().date()
-    alerts = []
+def sync_existing_folders(school_id=1):
+    if not DOSARE_DIR.exists(): return
     with conn() as c:
-        rows = [dict(r) for r in c.execute("SELECT id, nume, prenume, categorie, telefon, data_examen_teorie, rezultat_teorie, data_examen_practic, rezultat_practic FROM students WHERE school_id=?", (school_id,)).fetchall()]
+        for d in DOSARE_DIR.iterdir():
+            jf = d / "date_elev.json"
+            if d.is_dir() and jf.exists() and not c.execute("SELECT id FROM students WHERE folder_path=?", (str(d),)).fetchone():
+                save_student(json.loads(jf.read_text(encoding="utf-8")), str(d), school_id, conn_obj=c)
+
+def find_duplicate_cnp(cnp, school_id=1):
+    clean = (cnp or "").strip()
+    if len(clean) < 10: return None
+    with conn() as c:
+        r = c.execute("SELECT id, nume, prenume, nr_registru, categorie FROM students WHERE school_id=? AND cnp=?", (school_id, clean)).fetchone()
+        return dict(r) if r else None
+
+def save_student(v, folder_path="", school_id=1, conn_obj=None):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M"); c = conn_obj or conn()
+    cur = c.execute("SELECT id FROM students WHERE school_id=? AND ((cnp!='' AND cnp=?) OR (folder_path!='' AND folder_path=?))", (school_id, (v.get("cnp") or "").strip(), folder_path)).fetchone()
+    vals = (school_id, v.get("nr_registru",""), v.get("nr_unic_arr",""), v.get("serie_grupa",""), v.get("data_contract",""), v.get("nume",""), v.get("prenume",""), (v.get("cnp") or "").strip(), v.get("telefon",""), v.get("email",""), v.get("adresa_completa",""), v.get("categorie",""), folder_path, json.dumps(v, ensure_ascii=False), now)
+    if cur:
+        sid = cur["id"]; c.execute("UPDATE students SET nr_registru=?,nr_unic_arr=?,serie_grupa=?,data_contract=?,nume=?,prenume=?,cnp=?,telefon=?,email=?,adresa=?,categorie=?,folder_path=?,raw_json=? WHERE id=?", vals[1:-1] + (sid,))
+    else:
+        sid = c.execute("INSERT INTO students (school_id,nr_registru,nr_unic_arr,serie_grupa,data_contract,nume,prenume,cnp,telefon,email,adresa,categorie,folder_path,raw_json,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", vals).lastrowid
+        for dn in DOC_TYPES:
+            c.execute("INSERT INTO student_docs (student_id, doc_name, status, updated_at) VALUES (?,?,?,?)", (sid, dn, "Generat" if dn not in ("Copie CI / Permis","Aviz medical / Psihologic") else "Lipsa", now))
+    if not conn_obj: c.commit(); c.close()
+    return sid
+
+def ask_students_ai(question, school_id=1):
+    q = re.sub(r"[a-z0-9 ]+", " ", (question or "").lower()).split()
+    with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
+    if not rows: return "Nu exista inca cursanti in baza de date.", []
+    matches = [(sum(1 for w in q if len(w) >= 2 and w in f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('nr_registru','')} {r.get('telefon','')}".lower()), r) for r in rows]
+    matches = [m for m in matches if m > 0]; matches.sort(key=lambda x: x, reverse=True)
+    found = [m for m in matches[:5]] if matches else rows[:3]
+    return "\n\n".join(f"**{r.get('nume','')} {r.get('prenume','')}** - Cat: **{r.get('categorie','-')}** - Nr. reg: **{r.get('nr_registru','-')}** - CNP: `{r.get('cnp','-')}` - Tel: {r.get('telefon','-')} - Tata: {json.loads(r.get('raw_json') or '{}').get('prenume_tata','-')}, Mama: {json.loads(r.get('raw_json') or '{}').get('prenume_mama','-')} - Adresa: {r.get('adresa','-')}" for r in found), found
+
+def audit_extracted_data(v, school_id=1):
+    issues, ok_notes = [], []; s = re.sub(r"\D", "", str(v.get("cnp") or ""))
+    if len(s) == 13 and (sum(int(s[i]) * int("279146358279"[i]) for i in range(12)) % 11) % 10 == int(s) % 10: ok_notes.append("CNP valid matematic")
+    else: issues.append("CNP invalid sau incomplet (verifica cifrele citite de AI)")
+    for k, lbl in [("nume","Nume"),("prenume","Prenume"),("ci_serie","Serie CI"),("ci_nr","Numar CI"),("prenume_tata","Prenume tata"),("prenume_mama","Prenume mama"),("adresa_completa","Adresa"),("categorie","Categorie")]:
+        if not str(v.get(k,"")).strip(): issues.append(f"Lipseste: {lbl}")
+    dup = find_duplicate_cnp(v.get("cnp"), school_id)
+    if dup: issues.append(f"DUPLICAT IN BAZA DE DATE: {dup['nume']} {dup['prenume']} (Nr. reg: {dup['nr_registru']})")
+    return issues, ok_notes
+
+def get_upcoming_exams(school_id=1, days=4):
+    ensure_exam_cols(); today = datetime.now().date(); alerts = []
+    with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=?", (school_id,)).fetchall()]
     for r in rows:
-        for kind, d_col, r_col in [("TEORIE (Sala)", "data_examen_teorie", "rezultat_teorie"), ("PRACTIC (Traseu)", "data_examen_practic", "rezultat_practic")]:
-            ds = (r.get(d_col) or "").strip()
-            if not ds or r.get(r_col) in ("Admis", "Respins"):
-                continue
+        for kind, dc, rc in [("TEORIE (Sala)", "data_examen_teorie", "rezultat_teorie"), ("PRACTIC (Traseu)", "data_examen_practic", "rezultat_practic")]:
+            ds = (r.get(dc) or "").strip()
+            if not ds or r.get(rc) in ("Admis", "Respins"): continue
             for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y"):
                 try:
-                    dt = datetime.strptime(ds, fmt).date()
-                    diff = (dt - today).days
-                    if -1 <= diff <= days:
-                        when = "AZI" if diff == 0 else ("MAINE" if diff == 1 else f"in {diff} zile")
-                        alerts.append(f"{when} ({ds}) - **{kind}**: {r['nume']} {r['prenume']} (Cat. {r['categorie']}, Tel: {r['telefon']})")
+                    diff = (datetime.strptime(ds, fmt).date() - today).days
+                    if -1 <= diff <= days: alerts.append(f"{'AZI' if diff==0 else ('MAINE' if diff==1 else f'in {diff} zile')} ({ds}) - **{kind}**: {r['nume']} {r['prenume']} (Cat. {r['categorie']}, Tel: {r['telefon']})")
                     break
-                except ValueError:
-                    pass
+                except ValueError: pass
     return alerts
