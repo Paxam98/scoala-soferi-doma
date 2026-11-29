@@ -58,13 +58,24 @@ def save_student(v, folder_path="", school_id=1, conn_obj=None):
     return sid
 
 def ask_students_ai(question, school_id=1):
-    q = re.sub(r"[a-z0-9 ]+", " ", (question or "").lower()).split()
+    stop = {"nr","numar","registru","arr","unic","adresa","prenume","parinti","tata","mama","cnp","tel","telefon","grupa","serie","examen","la","de","din","pentru","ce","are","lui","ei","ex"}
+    q = [w for w in re.sub(r"[a-z0-9 ]+", " ", (question or "").lower()).split() if len(w) >= 2 and w not in stop]
     with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
     if not rows: return "Nu exista inca cursanti in baza de date.", []
-    matches = [(sum(1 for w in q if len(w) >= 2 and w in f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('nr_registru','')} {r.get('telefon','')}".lower()), r) for r in rows]
-    matches = [m for m in matches if m[0] > 0]; matches.sort(key=lambda x: x[0], reverse=True)
-    found = [m[1] for m in matches[:5]] if matches else rows[:3]
-    return "\n\n".join(f"**{r.get('nume','')} {r.get('prenume','')}** - Cat: **{r.get('categorie','-')}** - Nr. reg: **{r.get('nr_registru','-')}** - CNP: `{r.get('cnp','-')}` - Tel: {r.get('telefon','-')} - Tata: {json.loads(r.get('raw_json') or '{}').get('prenume_tata','-')}, Mama: {json.loads(r.get('raw_json') or '{}').get('prenume_mama','-')} - Adresa: {r.get('adresa','-')}" for r in found), found
+    matches = []
+    for r in rows:
+        blob = f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('nr_registru','')} {r.get('nr_unic_arr','')} {r.get('serie_grupa','')} {r.get('telefon','')}".lower()
+        sc = sum(2 if w in f"{r.get('nume','')} {r.get('prenume','')}".lower() else 1 for w in q if w in blob)
+        if sc > 0: matches.append((sc, r))
+    matches.sort(key=lambda x: x, reverse=True)
+    found = [m for m in matches[:5]] if matches else rows[:3]
+    out = []
+    for r in found:
+        raw = json.loads(r.get('raw_json') or '{}')
+        arr = r.get('nr_unic_arr') or raw.get('nr_unic_arr') or '-'
+        grp = r.get('serie_grupa') or raw.get('serie_grupa') or '-'
+        out.append(f"**{r.get('nume','')} {r.get('prenume','')}** (Cat. **{r.get('categorie','-')}**)\n- Nr. registru: **{r.get('nr_registru','-')}** - Nr. unic ARR: **{arr}** - Grupa: **{grp}** - Data contract: **{r.get('data_contract','-')}**\n- CNP: `{r.get('cnp','-')}` - CI/CEI: {raw.get('ci_serie','')} {raw.get('ci_nr','-')} - Tel: **{r.get('telefon','-')}**\n- Parinti: Tata **{raw.get('prenume_tata','-')}**, Mama **{raw.get('prenume_mama','-')}**\n- Adresa: {r.get('adresa','-')}\n- Examen Teorie: **{r.get('data_examen_teorie') or 'Neprogramat'}** ({r.get('rezultat_teorie','-')}) - Examen Practic: **{r.get('data_examen_practic') or 'Neprogramat'}** ({r.get('rezultat_practic','-')})")
+    return "\n\n---\n\n".join(out), found
 
 def audit_extracted_data(v, school_id=1):
     issues, ok_notes = [], []; s = re.sub(r"\D", "", str(v.get("cnp") or ""))
