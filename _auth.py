@@ -1,4 +1,4 @@
-import os
+import os, hashlib
 
 def _get_sec(st, k, default):
     try:
@@ -9,10 +9,17 @@ def _get_sec(st, k, default):
         pass
     return os.environ.get(k, default).strip()
 
+def _tok(u, p):
+    return hashlib.sha256(f"DOMA_AUTH_{u.lower()}_{p}".encode()).hexdigest()[:24]
+
 def check_login(st):
     u_ok = _get_sec(st, "APP_USER", "doma")
     p_ok = _get_sec(st, "APP_PASS", "doma1998")
+    tk_ok = _tok(u_ok, p_ok)
     if st.session_state.get("logged_in"):
+        return True
+    if st.query_params.get("auth") == tk_ok:
+        st.session_state["logged_in"] = True
         return True
     c1, c2, c3 = st.columns([1, 1.3, 1])
     with c2:
@@ -20,11 +27,13 @@ def check_login(st):
         with st.form("login_form"):
             u = st.text_input("Utilizator")
             pw = st.text_input("Parola", type="password")
+            rem = st.checkbox("Tine-ma minte pe acest dispozitiv (intrare directa)", value=True)
             sub = st.form_submit_button("Intra in aplicatie", type="primary", use_container_width=True)
         if sub:
             if u.strip().lower() == u_ok.lower() and pw.strip() == p_ok:
                 st.session_state["logged_in"] = True
+                if rem: st.query_params["auth"] = tk_ok
                 st.rerun()
             else:
-                st.error(f"Date incorecte! (User asteptat: {u_ok}, lungime parola: {len(p_ok)} caractere)")
+                st.error("Utilizator sau parola incorecta!")
     return False
