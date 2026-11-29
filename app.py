@@ -52,7 +52,9 @@ def main() -> None:
             for dk in DISC_ORAR: st.session_state[f"man_{dk}"] = ""
             st.rerun()
     st.title("Generator Dosare & Caiete - S.C. DOMA IMPORT-EXPORT S.R.L.")
-    tab1, tab2 = st.tabs(["1. Inscriere Cursant (Dosar 6 acte)", "2. Update Caiet Cursant (Orar ARR, Grupa, Ore)"])
+    import saas_db, saas_ui
+    saas_ui.render_top_notifications(1)
+    tab1, tab2, tab3, tab4 = st.tabs(["1. Inscriere Cursant (Dosar 6 acte)", "2. Update Caiet Cursant", "3. Cursanti, Examene - Asistent AI", "4. Instructori - DigitalPax"])
 
     with tab1:
         c1, c2, c3 = st.columns(3)
@@ -69,6 +71,10 @@ def main() -> None:
                         if k == "adresa_completa": v = clean_address(v)
                         st.session_state[k] = v
                 st.success("Datele au fost extrase!")
+                import saas_db
+                iss, ok_n = saas_db.audit_extracted_data({k: st.session_state.get(k, "") for k in ALL_FIELDS}, 1)
+                for okm in ok_n: st.info(f"Reverificare AI: {okm}")
+                if iss: st.warning("ATENTIE REVERIFICARE DATE AI:\n- " + "\n- ".join(iss))
 
         r1, r2, r3, r4 = st.columns(4)
         r1.text_input("Nr. registru / contract (ex. 74)", key="nr_registru")
@@ -89,6 +95,8 @@ def main() -> None:
             if st.session_state.get("docs_1"):
                 ao = Path(elev_dir) / "Acte_Originale"; ao.mkdir(exist_ok=True)
                 _ = [(ao / fn).write_bytes(fb) for fn, fb in st.session_state["docs_1"]]
+            import saas_db
+            saas_db.save_student(vals, str(elev_dir), 1)
             st.success(f"Dosar salvat in: {elev_dir}")
             st.toast("Dosar generat!")
             st.download_button("Descarca ZIP (6 acte)", data=zip_bytes, file_name=f"Dosar_{vals['nume']}.zip")
@@ -161,6 +169,11 @@ def main() -> None:
             vals.update({"nr_registru":st.session_state.get("nr_reg_2",""),"data_contract":st.session_state.get("data_c_2",""),"nr_unic_arr":st.session_state.get("nr_arr_2",""),"serie_grupa":st.session_state.get("grupa_2","")}); _pack_orar(vals); pdf_p, pdf_b = logic.generate_only_caiet_pdf(vals, sel_folder)
             st.success(f"Caietul a fost actualizat in: {pdf_p}")
             st.download_button("Descarca Caietul Cursantului (PDF)", data=pdf_b, file_name=f"3_Caiet_{vals.get('nume','Elev')}.pdf")
+
+    with tab3:
+        saas_ui.render_students_and_exams_tab(1)
+    with tab4:
+        saas_ui.render_school_and_saas_tab(1)
 
 if __name__ == "__main__":
     main()
