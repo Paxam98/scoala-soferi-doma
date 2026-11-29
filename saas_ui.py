@@ -58,14 +58,15 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
     nm = c1.text_input("Denumire firma", value=sch.get("name",""), key="my_nm")
     cu = c2.text_input("CUI", value=sch.get("cui",""), key="my_cu")
     ar = c3.text_input("Autorizatie ARR", value=sch.get("auth_arr",""), key="my_ar")
-    c4, c5, c6 = st.columns(3)
+    c4, c5, c6, c7 = st.columns(4)
     ad = c4.text_input("Adresa sediu", value=sch.get("address",""), key="my_ad")
     tl = c5.text_input("Telefon", value=sch.get("phone",""), key="my_tl")
-    lg = c6.file_uploader("Incarca Logo Scoala (PNG/JPG)", type=["png","jpg","jpeg"], key="my_lg")
-    if st.button("Salveaza Datele Scolii", type="primary"):
-        lp = sch.get("logo_path") or "logo_flota.png"
-        if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; Path(lp).write_bytes(lg.getvalue())
-        with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, address=?, phone=?, logo_path=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), ad.strip(), tl.strip(), lp, school_id))
+    mt = c6.text_input("Motto / Slogan bara sus", value=sch.get("motto",""), key="my_mt")
+    lg = c7.file_uploader("Logo (PNG/JPG)", type=["png","jpg","jpeg"], key="my_lg")
+    if st.button("Salveaza Datele si Logo-ul Scolii", type="primary"):
+        import base64; lp = sch.get("logo_path") or "logo_flota.png"; lb = sch.get("logo_b64") or ""
+        if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; raw_b = lg.getvalue(); Path(lp).write_bytes(raw_b); lb = base64.b64encode(raw_b).decode()
+        with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, address=?, phone=?, motto=?, logo_path=?, logo_b64=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), ad.strip(), tl.strip(), mt.strip(), lp, lb, school_id))
         st.success("Datele si logo-ul scolii au fost actualizate!"); st.rerun()
     st.divider(); st.subheader("Schimba Parola Contului")
     pw1, pw2, pw3 = st.columns([1.2, 1.2, 1])
@@ -91,10 +92,12 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         sc1, sc2, sc3, sc4 = st.columns(4)
         s_cd = sc1.text_input("Cod scoala", key="ns_cd"); s_nm = sc2.text_input("Denumire firma", key="ns_nm")
         s_us = sc3.text_input("User login client", key="ns_us"); s_pw = sc4.text_input("Parola client", key="ns_pw")
-        sc5, sc6, sc7 = st.columns(3)
-        s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_ad = sc7.text_input("Adresa", key="ns_ad")
+        sc5, sc6, sc7, sc8 = st.columns(4)
+        s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_mt = sc7.text_input("Motto scoala", key="ns_mt"); s_lg = sc8.file_uploader("Logo client", type=["png","jpg","jpeg"], key="ns_lg")
+        s_ad = st.text_input("Adresa sediu si telefon", key="ns_ad")
         if st.button("Creeaza Cont Scoala Clienta", type="primary") and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
-            with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, auth_arr, address, active, plan) VALUES (?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_ar.strip(), s_ad.strip()))
+            import base64; lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
+            with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, auth_arr, address, motto, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_ar.strip(), s_ad.strip(), s_mt.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
         a1, a2 = st.columns(2)
         tg_id = a1.selectbox("Selecteaza scoala pentru Activare/Suspendare:", [f"{x['id']} - {x['name']} (Activ={x['active']})" for x in sr if x["id"] != 1] or ["Nicio scoala clienta inca"])
