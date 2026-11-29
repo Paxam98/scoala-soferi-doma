@@ -671,7 +671,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -680,7 +680,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -1425,7 +1425,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -1434,7 +1434,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -2179,7 +2179,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -2188,7 +2188,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -2932,7 +2932,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -2941,7 +2941,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)

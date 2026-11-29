@@ -117,7 +117,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
     if ir:
         st.table([{k: v for k, v in x.items() if k != "id"} for x in ir])
         sel_i_lbl = st.selectbox("Editeaza sau sterge personal:", [f"{x['id']} - {x['name']} ({x['rol_categorii']})" for x in ir], key="ed_inst_sel")
-        iid = int(sel_i_lbl.partition(" - ")); cur_i = next(x for x in ir if x["id"] == iid)
+        iid = int(sel_i_lbl.split(" - ").pop(0)); cur_i = next(x for x in ir if x["id"] == iid)
         ei1, ei2, ei3, ei4, ei5 = st.columns([1.3, 1.3, 1, 1, 1])
         einm = ei1.text_input("Nume", value=cur_i.get("name") or "", key=f"ein_{iid}"); eirol = ei2.text_input("Rol / Categorii", value=cur_i.get("rol_categorii") or "", key=f"eir_{iid}")
         eiph = ei3.text_input("Telefon", value=cur_i.get("phone") or "", key=f"eip_{iid}"); eicr = ei4.text_input("Nr. masina / Atestat", value=cur_i.get("car_plate") or "", key=f"eic_{iid}")
@@ -143,7 +143,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         clients = [x for x in sr if x["id"] != 1]
         if clients:
             sel_c = st.selectbox("Editeaza / Activeaza / Suspenda scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
-            cid = int(sel_c.partition(" - ")); cur_c = next(x for x in clients if x["id"] == cid)
+            cid = int(sel_c.split(" - ").pop(0)); cur_c = next(x for x in clients if x["id"] == cid)
             e1, e2, e3, e4 = st.columns(4)
             enm = e1.text_input("Nume firma", value=cur_c.get("name") or "", key=f"enm_{cid}"); ecu = e2.text_input("CUI", value=cur_c.get("cui") or "", key=f"ecu_{cid}"); ear = e3.text_input("Autorizatie ARR", value=cur_c.get("auth_arr") or "", key=f"ear_{cid}"); eph = e4.text_input("Telefon", value=cur_c.get("phone") or "", key=f"eph_{cid}")
             e5, e6, e7 = st.columns(3)
