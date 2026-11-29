@@ -64,7 +64,11 @@ def file_to_parts(uploaded_files: list[Any]) -> list[types.Part]:
                 bmp.save(buf, format="JPEG", quality=88)
                 parts.append(types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg"))
         else:
-            img = Image.open(io.BytesIO(raw)).convert("RGB")
+            try:
+                img = Image.open(io.BytesIO(raw)).convert("RGB")
+            except Exception:
+                parts.append(types.Part.from_bytes(data=raw, mime_type="application/pdf" if raw[:4]==b"%PDF" else "image/jpeg"))
+                continue
             img.thumbnail((1800, 1800))
             buf = io.BytesIO()
             img.save(buf, format="JPEG", quality=88)

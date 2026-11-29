@@ -52,6 +52,7 @@ def main() -> None:
             for zi in ZILE:
                 for d in DISC_ORAR: st.session_state[f"or_{zi}_{d}_de"] = st.session_state[f"or_{zi}_{d}_la"] = ""
             for dk in DISC_ORAR: st.session_state[f"man_{dk}"] = ""
+            st.session_state["docs_1"] = []; st.session_state["up_v"] = st.session_state.get("up_v", 0) + 1
             st.rerun()
     st.title(f"Generator Dosare - {_sch.get('name','S.C. DOMA IMPORT-EXPORT S.R.L.')}")
     import saas_db, saas_ui
@@ -60,9 +61,10 @@ def main() -> None:
 
     with tab1:
         c1, c2, c3 = st.columns(3)
-        f_ci = c1.file_uploader("1. Act identitate (CI / CEI - fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True)
-        f_dovada = c2.file_uploader("2. Dovada domiciliu CEI (optional)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True)
-        f_permis = c3.file_uploader("3. Permis conducere actual (fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True)
+        _uv = st.session_state.get("up_v", 0)
+        f_ci = c1.file_uploader("1. Act identitate (CI / CEI - fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True, key=f"u_ci_{_uv}")
+        f_dovada = c2.file_uploader("2. Dovada domiciliu CEI (optional)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True, key=f"u_dv_{_uv}")
+        f_permis = c3.file_uploader("3. Permis conducere actual (fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True, key=f"u_pr_{_uv}")
         if st.button("Extrage datele cursantului din acte", type="primary"):
             key = get_api_key()
             if key:
