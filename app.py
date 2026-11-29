@@ -105,10 +105,12 @@ def main() -> None:
 
     with tab2:
         st.subheader("2. Update Caiet Cursant (Orar ARR, Grupa, Orele de Teorie)")
-        from pathlib import Path as _P
-        _base = _P.home() / "Desktop" / "Dosare_Elevi"
-        _folders = sorted([d.name for d in _base.iterdir() if d.is_dir()], reverse=True) if _base.exists() else []
-        sel_folder = st.selectbox("Folder elev în care se salvează Caietul actualizat:", _folders if _folders else [""])
+        import saas_db as _db2
+        with _db2.conn() as _c2:
+            _srows = [dict(r) for r in _c2.execute("SELECT id, nume, prenume, nr_registru, folder_path FROM students WHERE school_id=? ORDER BY id DESC", (_sid,)).fetchall()]
+        _fmap = {f"{r['nume']} {r['prenume']} (Nr. reg: {r['nr_registru']})": Path(r['folder_path']).name if r.get('folder_path') else f"{r['nume']}_{r['prenume']}" for r in _srows}
+        _sel_lbl2 = st.selectbox("Selecteaza elevul scolii tale pentru Caietul actualizat:", list(_fmap.keys()) if _fmap else ["Niciun elev inregistrat inca"])
+        sel_folder = _fmap.get(_sel_lbl2, "")
         f_orar = st.file_uploader("Incarca Orarul grupei si/cau Componenta grupei ARR (Poze, PDF sau Word .docx)", type=["pdf", "docx", "jpg", "jpeg", "png", "webp"], accept_multiple_files=True)
         if st.button("Extrage Orarul, Grupa si Codul ARR din fisiere", type="primary"):
             key = get_api_key()
