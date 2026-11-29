@@ -7,17 +7,18 @@ from datetime import date
 import streamlit as st
 import scoala_logic as logic
 
-st.set_page_config(page_title="Dosare Scoala de Soferi - DOMA", page_icon="logo.png" if os.path.exists("logo.png") else "🚔", layout="wide")
-import importlib, _ui_theme
-importlib.reload(_ui_theme)
-import saas_db as _sdb
-_sid = st.session_state.get("school_id", 1)
-_sch = _sdb.get_school(_sid)
-_ui_theme.apply_doma_theme(st, _sch)
+st.set_page_config(page_title="DigitalPax - Platforma Scoli de Soferi", page_icon="logo_digitalpax.png" if os.path.exists("logo_digitalpax.png") else "🚔", layout="wide")
 import importlib, _auth
 importlib.reload(_auth)
 if not _auth.check_login(st):
+    import _ui_theme
+    _ui_theme.apply_doma_theme(st, None)
     st.stop()
+import importlib, _ui_theme, saas_db as _sdb
+importlib.reload(_ui_theme)
+_sid = st.session_state.get("school_id", 1)
+_sch = _sdb.get_school(_sid)
+_ui_theme.apply_doma_theme(st, _sch)
 
 EXTRA_FIELDS = ["categorie", "telefon", "email", "pret_curs", "nr_registru", "data_contract", "nr_unic_arr", "serie_grupa", "orar_saptamanal_json", "sedinte_teorie_json"]
 ALL_FIELDS = logic.FIELDS + EXTRA_FIELDS
