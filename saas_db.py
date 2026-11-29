@@ -101,3 +101,22 @@ def get_upcoming_exams(school_id=1, days=4):
                     break
                 except ValueError: pass
     return alerts
+
+def ensure_saas_cols():
+    with conn() as c:
+        cols = [r for r in c.execute("PRAGMA table_info(schools)").fetchall()]
+        for col, dflt in [("username","''"),("password","''"),("is_superadmin","0")]:
+            if col not in cols: c.execute(f"ALTER TABLE schools ADD COLUMN {col} TEXT DEFAULT {dflt}")
+        c.execute("UPDATE schools SET username='doma', is_superadmin='1' WHERE code='doma' AND (username IS NULL OR username='')")
+
+def auth_school_user(u, pw):
+    init_db(); ensure_saas_cols()
+    with conn() as c:
+        r = c.execute("SELECT * FROM schools WHERE lower(username)=lower(?) AND password=? AND password!=''", (u.strip(), pw.strip())).fetchone()
+        return dict(r) if r else None
+
+def get_school(school_id):
+    init_db(); ensure_saas_cols()
+    with conn() as c:
+        r = c.execute("SELECT * FROM schools WHERE id=?", (school_id,)).fetchone()
+        return dict(r) if r else None

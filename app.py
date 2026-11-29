@@ -10,7 +10,10 @@ import scoala_logic as logic
 st.set_page_config(page_title="Dosare Scoala de Soferi - DOMA", page_icon="logo.png" if os.path.exists("logo.png") else "🚔", layout="wide")
 import importlib, _ui_theme
 importlib.reload(_ui_theme)
-_ui_theme.apply_doma_theme(st)
+import saas_db as _sdb
+_sid = st.session_state.get("school_id", 1)
+_sch = _sdb.get_school(_sid)
+_ui_theme.apply_doma_theme(st, _sch)
 import importlib, _auth
 importlib.reload(_auth)
 if not _auth.check_login(st):
@@ -51,9 +54,9 @@ def main() -> None:
                 for d in DISC_ORAR: st.session_state[f"or_{zi}_{d}_de"] = st.session_state[f"or_{zi}_{d}_la"] = ""
             for dk in DISC_ORAR: st.session_state[f"man_{dk}"] = ""
             st.rerun()
-    st.title("Generator Dosare & Caiete - S.C. DOMA IMPORT-EXPORT S.R.L.")
+    st.title(f"Generator Dosare - {_sch.get('name','S.C. DOMA IMPORT-EXPORT S.R.L.')}")
     import saas_db, saas_ui
-    saas_ui.render_top_notifications(1)
+    saas_ui.render_top_notifications(_sid)
     tab1, tab2, tab3, tab4 = st.tabs(["1. Inscriere Cursant (Dosar 6 acte)", "2. Update Caiet Cursant", "3. Cursanti, Examene - Asistent AI", "4. Instructori - DigitalPax"])
 
     with tab1:
@@ -72,7 +75,7 @@ def main() -> None:
                         st.session_state[k] = v
                 st.success("Datele au fost extrase!")
                 import saas_db
-                iss, ok_n = saas_db.audit_extracted_data({k: st.session_state.get(k, "") for k in ALL_FIELDS}, 1)
+                iss, ok_n = saas_db.audit_extracted_data({k: st.session_state.get(k, "") for k in ALL_FIELDS}, _sid)
                 for okm in ok_n: st.info(f"Reverificare AI: {okm}")
                 if iss: st.warning("ATENTIE REVERIFICARE DATE AI:\n- " + "\n- ".join(iss))
 
@@ -96,7 +99,7 @@ def main() -> None:
                 ao = Path(elev_dir) / "Acte_Originale"; ao.mkdir(exist_ok=True)
                 _ = [(ao / fn).write_bytes(fb) for fn, fb in st.session_state["docs_1"]]
             import saas_db
-            saas_db.save_student(vals, str(elev_dir), 1)
+            saas_db.save_student(vals, str(elev_dir), _sid)
             st.success(f"Dosar salvat in: {elev_dir}")
             st.toast("Dosar generat!")
             st.download_button("Descarca ZIP (6 acte)", data=zip_bytes, file_name=f"Dosar_{vals['nume']}.zip")
@@ -171,9 +174,9 @@ def main() -> None:
             st.download_button("Descarca Caietul Cursantului (PDF)", data=pdf_b, file_name=f"3_Caiet_{vals.get('nume','Elev')}.pdf")
 
     with tab3:
-        saas_ui.render_students_and_exams_tab(1)
+        saas_ui.render_students_and_exams_tab(_sid)
     with tab4:
-        saas_ui.render_school_and_saas_tab(1)
+        saas_ui.render_school_and_saas_tab(_sid, st.session_state.get("is_superadmin", False))
 
 if __name__ == "__main__":
     main()

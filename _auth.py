@@ -1,39 +1,48 @@
 import os, hashlib
+import saas_db as db
 
 def _get_sec(st, k, default):
     try:
         if k in st.secrets: return str(st.secrets[k]).strip().strip('"').strip("'")
         for v in st.secrets.values():
             if isinstance(v, dict) and k in v: return str(v[k]).strip().strip('"').strip("'")
-    except Exception:
-        pass
+    except Exception: pass
     return os.environ.get(k, default).strip()
 
-def _tok(u, p):
-    return hashlib.sha256(f"DOMA_AUTH_{u.lower()}_{p}".encode()).hexdigest()[:24]
+def _tok(sid, u):
+    return f"{sid}_{hashlib.sha256(f'DPX_{sid}_{u.lower()}'.encode()).hexdigest()[:20]}"
 
 def check_login(st):
-    u_ok = _get_sec(st, "APP_USER", "doma")
-    p_ok = _get_sec(st, "APP_PASS", "doma1998")
-    tk_ok = _tok(u_ok, p_ok)
-    if st.session_state.get("logged_in"):
+    db.init_db(); db.ensure_saas_cols()
+    u_adm = _get_sec(st, "APP_USER", "doma")
+    p_adm = _get_sec(st, "APP_PASS", "doma1998")
+    if st.session_state.get("logged_in") and st.session_state.get("school_id"):
         return True
-    if st.query_params.get("auth") == tk_ok:
-        st.session_state["logged_in"] = True
-        return True
+    qp = st.query_params.get("auth", "")
+    if "_" in qp:
+        try:
+            sid = int(qp.split("_")[0])
+            sch = db.get_school(sid)
+            if sch and qp == _tok(sid, sch.get("username") or u_adm):
+                if not sch.get("active", 1): st.error("Abonament suspendat. Contactati echipa DigitalPax."); return False
+                st.session_state["logged_in"] = True; st.session_state["school_id"] = sid; st.session_state["is_superadmin"] = str(sch.get("is_superadmin","0")) == "1"
+                return True
+        except Exception: pass
     c1, c2, c3 = st.columns([1, 1.3, 1])
     with c2:
-        st.markdown("<div style='background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;padding:18px;border-radius:16px;text-align:center;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.25)'><h3 style='margin:0;color:#fff'>Autentificare Birou DOMA</h3><div style='font-size:13px;color:#e0f2fe;margin-top:4px'>Introduceti utilizatorul si parola pentru acces</div></div>", unsafe_allow_html=True)
+        st.markdown("<div style='background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;padding:18px;border-radius:16px;text-align:center;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.25)'><h3 style='margin:0;color:#fff'>DigitalPax - Platforma Scoli de Soferi</h3><div style='font-size:13px;color:#e0f2fe;margin-top:4px'>Autentificare securizata in contul scolii</div></div>", unsafe_allow_html=True)
         with st.form("login_form"):
-            u = st.text_input("Utilizator")
-            pw = st.text_input("Parola", type="password")
-            rem = st.checkbox("Tine-ma minte pe acest dispozitiv (intrare directa)", value=True)
-            sub = st.form_submit_button("Intra in aplicatie", type="primary", use_container_width=True)
+            u = st.text_input("Utilizator"); pw = st.text_input("Parola", type="password")
+            rem = st.checkbox("Tine-ma minte pe acest dispozitiv", value=True)
+            sub = st.form_submit_button("Intra in platforma", type="primary", use_container_width=True)
         if sub:
-            if u.strip().lower() == u_ok.lower() and pw.strip() == p_ok:
-                st.session_state["logged_in"] = True
-                if rem: st.query_params["auth"] = tk_ok
+            sch = None
+            if u.strip().lower() == u_adm.lower() and pw.strip() == p_adm: sch = db.get_school(1)
+            else: sch = db.auth_school_user(u, pw)
+            if sch:
+                if not sch.get("active", 1): st.error("Abonament suspendat. Contactati echipa DigitalPax."); return False
+                sid = sch["id"]; st.session_state["logged_in"] = True; st.session_state["school_id"] = sid; st.session_state["is_superadmin"] = str(sch.get("is_superadmin","0")) == "1"
+                if rem: st.query_params["auth"] = _tok(sid, sch.get("username") or u.strip())
                 st.rerun()
-            else:
-                st.error("Utilizator sau parola incorecta!")
+            else: st.error("Utilizator sau parola incorecta!")
     return False
