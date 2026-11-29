@@ -142,7 +142,7 @@ def _replace_in_paragraph(p, mapping: dict[str, str]) -> None:
     for r in p.runs:
         if "{{" in r.text:
             for k, v in mapping.items():
-                r.text = r.text.replace(f"{{{{{k}}}}}", v if v else ".......................")
+                r.text = r.text.replace(f"{{{{{k}}}}}", str(v) if v else ".......................") if not k.startswith("_") else r.text
     if "{{" in p.text:
         full = p.text
         for k, v in mapping.items():
