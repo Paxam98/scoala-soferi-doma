@@ -25,7 +25,7 @@ def init_db():
 
 def ensure_exam_cols():
     with conn() as c:
-        cols = [r for r in c.execute("PRAGMA table_info(students)").fetchall()]
+        cols = [r[1] for r in c.execute("PRAGMA table_info(students)").fetchall()]
         for col, dflt in [("data_examen_teorie","''"),("rezultat_teorie","'Programat'"),("data_examen_practic","''"),("rezultat_practic","'Programat'")]:
             if col not in cols: c.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT DEFAULT {dflt}")
 
