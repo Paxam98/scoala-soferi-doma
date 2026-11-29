@@ -8,14 +8,12 @@ import streamlit as st
 import scoala_logic as logic
 
 st.set_page_config(page_title="DigitalPax - Platforma Scoli de Soferi", page_icon="logo_digitalpax.png" if os.path.exists("logo_digitalpax.png") else "🚔", layout="wide")
-import importlib, _auth
-importlib.reload(_auth)
-if not _auth.check_login(st):
-    import _ui_theme
+import importlib, _auth, _ui_theme, saas_db as _sdb
+importlib.reload(_auth); importlib.reload(_ui_theme)
+if not st.session_state.get("logged_in"):
     _ui_theme.apply_doma_theme(st, None)
+if not _auth.check_login(st):
     st.stop()
-import importlib, _ui_theme, saas_db as _sdb
-importlib.reload(_ui_theme)
 _sid = st.session_state.get("school_id", 1)
 _sch = _sdb.get_school(_sid)
 _ui_theme.apply_doma_theme(st, _sch)
