@@ -62,8 +62,8 @@ def ask_students_ai(question, school_id=1):
     with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
     if not rows: return "Nu exista inca cursanti in baza de date.", []
     matches = [(sum(1 for w in q if len(w) >= 2 and w in f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('nr_registru','')} {r.get('telefon','')}".lower()), r) for r in rows]
-    matches = [m for m in matches if m > 0]; matches.sort(key=lambda x: x, reverse=True)
-    found = [m for m in matches[:5]] if matches else rows[:3]
+    matches = [m for m in matches if m[0] > 0]; matches.sort(key=lambda x: x[0], reverse=True)
+    found = [m[1] for m in matches[:5]] if matches else rows[:3]
     return "\n\n".join(f"**{r.get('nume','')} {r.get('prenume','')}** - Cat: **{r.get('categorie','-')}** - Nr. reg: **{r.get('nr_registru','-')}** - CNP: `{r.get('cnp','-')}` - Tel: {r.get('telefon','-')} - Tata: {json.loads(r.get('raw_json') or '{}').get('prenume_tata','-')}, Mama: {json.loads(r.get('raw_json') or '{}').get('prenume_mama','-')} - Adresa: {r.get('adresa','-')}" for r in found), found
 
 def audit_extracted_data(v, school_id=1):
