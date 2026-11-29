@@ -176,7 +176,7 @@ def main() -> None:
             vals["sedinte_teorie_json"] = json.dumps({dk:[{"data":ln.split("=")[0].strip(),"ore":int(ln.split("=")[1].strip() or 0)} for ln in st.session_state.get(f"man_{dk}","").splitlines() if "=" in ln] for dk in DISC_ORAR}, ensure_ascii=False)
             vals["orar_saptamanal_json"] = json.dumps({zi: {d: {"de": st.session_state.get(f"or_{zi}_{d}_de", ""), "la": st.session_state.get(f"or_{zi}_{d}_la", "")} for d in DISC_ORAR} for zi in ZILE}, ensure_ascii=False)
             vals["_school_id"] = _sid; vals["_school_dict"] = _sch
-            vals.update({"nr_registru":st.session_state.get("nr_reg_2",""),"data_contract":st.session_state.get("data_c_2",""),"nr_unic_arr":st.session_state.get("nr_arr_2",""),"serie_grupa":st.session_state.get("grupa_2","")}); _pack_orar(vals); pdf_p, pdf_b = logic.generate_only_caiet_pdf(vals, sel_folder)
+            vals.update({"_school_id":_sid,"_school_dict":_sch,"nr_registru":st.session_state.get("nr_reg_2",""),"data_contract":st.session_state.get("data_c_2",""),"nr_unic_arr":st.session_state.get("nr_arr_2",""),"serie_grupa":st.session_state.get("grupa_2","")}); _pack_orar(vals); pdf_p, pdf_b = logic.generate_only_caiet_pdf(vals, sel_folder)
             st.success(f"Caietul a fost actualizat in: {pdf_p}")
             st.download_button("Descarca Caietul Cursantului (PDF)", data=pdf_b, file_name=f"3_Caiet_{vals.get('nume','Elev')}.pdf")
 

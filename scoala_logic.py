@@ -1087,7 +1087,7 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
             import white_label_docs as _wld
-            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"), values)
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -1113,6 +1113,10 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     return elev_dir, zip_buf.getvalue()
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
+    _sid_c = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdbc
+    _sch_c = values.get("_school_dict") or _sdbc.get_school(_sid_c)
+    values["_school_id"] = _sid_c; values["_school_dict"] = _sch_c
     if target_folder:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
@@ -1841,7 +1845,7 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
             import white_label_docs as _wld
-            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"), values)
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -1867,6 +1871,10 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     return elev_dir, zip_buf.getvalue()
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
+    _sid_c = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdbc
+    _sch_c = values.get("_school_dict") or _sdbc.get_school(_sid_c)
+    values["_school_id"] = _sid_c; values["_school_dict"] = _sch_c
     if target_folder:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
@@ -2595,7 +2603,7 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
             import white_label_docs as _wld
-            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"), values)
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -2621,6 +2629,10 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     return elev_dir, zip_buf.getvalue()
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
+    _sid_c = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdbc
+    _sch_c = values.get("_school_dict") or _sdbc.get_school(_sid_c)
+    values["_school_id"] = _sid_c; values["_school_dict"] = _sch_c
     if target_folder:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
@@ -3348,7 +3360,7 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for out_name, tpl_path in docs_to_create:
             import white_label_docs as _wld
-            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"))
+            doc_bytes = _wld.brand_docx(render_docx(tpl_path, values), values.get("_school_dict"), values)
             (elev_dir / out_name).write_bytes(doc_bytes)
             zf.writestr(out_name, doc_bytes)
 
@@ -3374,6 +3386,10 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     return elev_dir, zip_buf.getvalue()
 
 def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
+    _sid_c = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdbc
+    _sch_c = values.get("_school_dict") or _sdbc.get_school(_sid_c)
+    values["_school_id"] = _sid_c; values["_school_dict"] = _sch_c
     if target_folder:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")

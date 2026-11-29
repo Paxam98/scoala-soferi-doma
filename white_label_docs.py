@@ -2,44 +2,54 @@ import io, re, base64
 from pathlib import Path
 from docx import Document
 
-def _rep_map(sch):
-    if not sch or int(sch.get("id", 1)) == 1: return {}
+def _rep_pairs(sch, vals=None):
+    vals = vals or {}
+    out = []
+    inst = (vals.get("instructor_auto") or "").strip()
+    prof = (vals.get("profesor_legislatie") or "").strip()
+    if inst:
+        out.append((r"Instructor\s*:\s*\.{4,}", f"Instructor: {inst}"))
+        out.append((r"instructorul auto\s*\.{4,}", f"instructorul auto {inst}"))
+        out.append((r"INSTRUCTOR AUTO DE\s*\.{4,}", f"INSTRUCTOR AUTO DE {inst}"))
+    if prof:
+        out.append((r"Profesor\s*:\s*\.{4,}", f"Profesor: {prof}"))
+        out.append((r"PROFESOR DE\s*\.{4,}", f"PROFESOR DE {prof}"))
+    if not sch or int(sch.get("id", 1)) == 1: return out
     nm = (sch.get("name") or "").strip()
     cui = (sch.get("cui") or "").strip()
     arr = (sch.get("auth_arr") or "").strip()
     adr = (sch.get("address") or "").strip()
     tel = (sch.get("phone") or "").strip()
-    m = {}
     if nm:
-        m["S.C. DOMA IMPORT-EXPORT S.R.L."] = nm
-        m["S.C. DOMA IMPORT EXPORT S.R.L."] = nm
-        m["DOMA IMPORT-EXPORT S.R.L."] = nm
-        m["DOMA IMPORT-EXPORT"] = nm
-    if cui: m["4607359"] = cui
+        out.append((r"S\.?C\.?\s*DOMA\s+IMPORT[\s\-]*EXPORT\s+S\.?R\.?L\.?", nm))
+        out.append((r"DOMA\s+IMPORT[\s\-]*EXPORT", nm))
+    if cui: out.append((r"4607359", cui))
     if arr:
-        m["Seria AS nr. 10426 / 04.11.2024"] = arr
-        m["AS nr. 10426 / 04.11.2024"] = arr
-        m["10426 / 04.11.2024"] = arr
+        out.append((r"seria\s+AS\s+nr\.?\s*10426\s*/\s*04\.11\.2024", arr))
+        out.append((r"AS\s+10426", arr))
     if adr:
-        m["Str. Ferdinand nr. 62, Râmnicu Vâlcea, Jud. Vâlcea"] = adr
-        m["Str. Ferdinand nr. 62, Ramnicu Valcea, Jud. Valcea"] = adr
-        m["Str. Ferdinand nr. 62, Rm. Valcea"] = adr
-        m["Str. Ferdinand nr. 62"] = adr
-    if tel:
-        m["0350 407 582"] = tel
-        m["0350407582"] = tel
-    return m
+        out.append((r"(?:Ramnicu|Râmnicu)\s+V(?:a|â)lcea,?\s*Str\.?\s*Ferdinand\s+nr\.?\s*62(?:,?\s*Jud\.?\s*V(?:a|â)lcea)?", adr))
+        out.append((r"Str\.?\s*Ferdinand,?\s*nr\.?\s*62(?:,?\s*R(?:a|â)mnicu\s+V(?:a|â)lcea)?", adr))
+    if tel: out.append((r"0350\s*407\s*582", tel))
+    return out
 
-def brand_docx(docx_bytes, sch):
-    mp = _rep_map(sch)
-    if not mp: return docx_bytes
+def _apply_re(txt, pairs):
+    for pat, rep in pairs:
+        txt = re.sub(pat, rep, txt, flags=re.IGNORECASE)
+    return txt
+
+def brand_docx(docx_bytes, sch, vals=None):
+    pairs = _rep_pairs(sch, vals)
+    if not pairs: return docx_bytes
     doc = Document(io.BytesIO(docx_bytes))
     def _rp(p):
-        for k, v in mp.items():
-            if k in p.text:
-                for r in p.runs:
-                    if k in r.text: r.text = r.text.replace(k, v)
-                if k in p.text: p.text = p.text.replace(k, v)
+        new_t = _apply_re(p.text, pairs)
+        if new_t != p.text:
+            if p.runs:
+                p.runs.text = new_t
+                for r in p.runs[1:]: r.text = ""
+            else:
+                p.text = new_t
     for p in doc.paragraphs: _rp(p)
     for t in doc.tables:
         for row in t.rows:
@@ -62,8 +72,4 @@ def get_logo_for_values(values, default_path):
 
 def sd(values, default_txt):
     sch = values.get("_school_dict") or {}
-    if not sch or int(sch.get("id", 1)) == 1: return default_txt
-    mp = _rep_map(sch)
-    res = default_txt
-    for k, v in mp.items(): res = res.replace(k, v)
-    return res
+    return _apply_re(default_txt, _rep_pairs(sch, values))
