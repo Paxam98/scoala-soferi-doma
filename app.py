@@ -53,6 +53,7 @@ def main() -> None:
                 for d in DISC_ORAR: st.session_state[f"or_{zi}_{d}_de"] = st.session_state[f"or_{zi}_{d}_la"] = ""
             for dk in DISC_ORAR: st.session_state[f"man_{dk}"] = ""
             st.session_state["docs_1"] = []; st.session_state["up_v"] = st.session_state.get("up_v", 0) + 1
+            for _k2 in ("nr_reg_2","data_c_2","nr_arr_2","grupa_2"): st.session_state[_k2] = ""
             st.rerun()
     st.title(f"Generator Dosare - {_sch.get('name','S.C. DOMA IMPORT-EXPORT S.R.L.')}")
     import saas_db, saas_ui
@@ -93,6 +94,7 @@ def main() -> None:
         for k, lbl in (("pret_curs","Pret curs"),("permis_serie_nr","Permis Serie/Nr"),("permis_categorii","Permis Categorii"),("permis_eliberat_de","Permis Eliberat de"),("permis_data_eliberare","Permis Data eliberare"),("permis_data_expirare","Permis Expira la")): col3.text_input(lbl, key=k)
         if st.button("Creeaza Dosarul Complet (6 documente)", type="primary"):
             vals = {k: st.session_state.get(k, "") for k in ALL_FIELDS}
+            vals["_school_id"] = _sid; vals["_school_dict"] = _sch
             vals["sedinte_teorie_json"] = json.dumps({dk:[{"data":ln.split("=")[0].strip(),"ore":int(ln.split("=")[1].strip() or 0)} for ln in st.session_state.get(f"man_{dk}","").splitlines() if "=" in ln] for dk in DISC_ORAR}, ensure_ascii=False)
             vals["orar_saptamanal_json"] = json.dumps({zi:{d:{"de":st.session_state.get(f"or_{zi}_{d}_de",""),"la":st.session_state.get(f"or_{zi}_{d}_la","")} for d in DISC_ORAR} for zi in ZILE}, ensure_ascii=False)
             elev_dir, zip_bytes = logic.generate_full_dosar(vals, st.session_state.get("docs_1", []))
@@ -113,7 +115,7 @@ def main() -> None:
         _fmap = {f"{r['nume']} {r['prenume']} (Nr. reg: {r['nr_registru']})": Path(r['folder_path']).name if r.get('folder_path') else f"{r['nume']}_{r['prenume']}" for r in _srows}
         _sel_lbl2 = st.selectbox("Selecteaza elevul scolii tale pentru Caietul actualizat:", list(_fmap.keys()) if _fmap else ["Niciun elev inregistrat inca"])
         sel_folder = _fmap.get(_sel_lbl2, "")
-        f_orar = st.file_uploader("Incarca Orarul grupei si/cau Componenta grupei ARR (Poze, PDF sau Word .docx)", type=["pdf", "docx", "jpg", "jpeg", "png", "webp"], accept_multiple_files=True)
+        f_orar = st.file_uploader("Incarca Orarul grupei si/cau Componenta grupei ARR (Poze, PDF sau Word .docx)", type=["pdf", "docx", "jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"u_or_{st.session_state.get('up_v',0)}")
         if st.button("Extrage Orarul, Grupa si Codul ARR din fisiere", type="primary"):
             key = get_api_key()
             if key and f_orar:
@@ -170,8 +172,10 @@ def main() -> None:
         oc4.text_area("Control si Intretinere", key="man_ctrl", height=110)
         if st.button("Genereaza / Actualizeaza DOAR Caietul Cursantului (PDF)", type="primary"):
             vals = {k: st.session_state.get(k, "") for k in ALL_FIELDS}
+            vals["_school_id"] = _sid; vals["_school_dict"] = _sch
             vals["sedinte_teorie_json"] = json.dumps({dk:[{"data":ln.split("=")[0].strip(),"ore":int(ln.split("=")[1].strip() or 0)} for ln in st.session_state.get(f"man_{dk}","").splitlines() if "=" in ln] for dk in DISC_ORAR}, ensure_ascii=False)
             vals["orar_saptamanal_json"] = json.dumps({zi: {d: {"de": st.session_state.get(f"or_{zi}_{d}_de", ""), "la": st.session_state.get(f"or_{zi}_{d}_la", "")} for d in DISC_ORAR} for zi in ZILE}, ensure_ascii=False)
+            vals["_school_id"] = _sid; vals["_school_dict"] = _sch
             vals.update({"nr_registru":st.session_state.get("nr_reg_2",""),"data_contract":st.session_state.get("data_c_2",""),"nr_unic_arr":st.session_state.get("nr_arr_2",""),"serie_grupa":st.session_state.get("grupa_2","")}); _pack_orar(vals); pdf_p, pdf_b = logic.generate_only_caiet_pdf(vals, sel_folder)
             st.success(f"Caietul a fost actualizat in: {pdf_p}")
             st.download_button("Descarca Caietul Cursantului (PDF)", data=pdf_b, file_name=f"3_Caiet_{vals.get('nume','Elev')}.pdf")

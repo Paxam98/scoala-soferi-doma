@@ -189,7 +189,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
 
     def draw_practica_page(ox: float, p_num: str):
         c.setFont(bold_font, 8.8); c.drawCentredString(ox + half_w / 2, h - 22, "EVIDENTA EFECTUARII ORELOR DE INSTRUIRE PRACTICA")
-        c.setFont(font, 7.5); c.drawString(ox + 18, h - 35, "Categoria/Subcategoria: " + (values.get("categorie") or "......................")); c.drawString(ox + 18, h - 46, "Instructor: ......................................................")
+        c.setFont(font, 7.5); c.drawString(ox + 18, h - 35, "Categoria/Subcategoria: " + (values.get("categorie") or "......................")); c.drawString(ox + 18, h - 46, f"Instructor: {values.get('instructor_auto') or '......................................................'}")
         cols = (36, 26, 29, 29, 41, 41, 41, 30, 56, 56); py = h - 54; c.setFont(bold_font, 5.2)
         c.rect(ox+18, py-24, 36, 24); c.drawCentredString(ox+36, py-14, "Data")
         c.rect(ox+54, py-24, 26, 24); c.drawCentredString(ox+67, py-11, "Nr. ore"); c.drawCentredString(ox+67, py-18, "efectuate")
@@ -671,7 +671,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE")
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -680,7 +680,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -888,7 +888,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     y -= 17
     draw_mixed(30, y, [
         (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
-        ("   cu instructorul auto ........................................................................", False),
+        (f"   cu instructorul auto {values.get('instructor_auto') or '........................................................................'}", False),
     ])
 
     y -= 22
@@ -1064,7 +1064,11 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
 def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple[Path, bytes]:
 
     """Genereaza toate cele 6 documente in folderul elevului de pe Desktop si returneaza si o arhiva ZIP."""
-    values = {k: (v.strip() if k == "email" else v.strip().upper()) for k, v in values.items()}
+    _sid_a = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdba
+    _sch_a = values.get("_school_dict") or _sdba.get_school(_sid_a)
+    values = {k: (str(v).strip() if k == "email" else str(v).strip().upper()) for k, v in values.items() if not isinstance(v, dict)}
+    values["_school_id"] = _sid_a; values["_school_dict"] = _sch_a
     DOSARE_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
@@ -1421,7 +1425,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE")
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -1430,7 +1434,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -1638,7 +1642,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     y -= 17
     draw_mixed(30, y, [
         (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
-        ("   cu instructorul auto ........................................................................", False),
+        (f"   cu instructorul auto {values.get('instructor_auto') or '........................................................................'}", False),
     ])
 
     y -= 22
@@ -1814,7 +1818,11 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
 def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple[Path, bytes]:
 
     """Genereaza toate cele 6 documente in folderul elevului de pe Desktop si returneaza si o arhiva ZIP."""
-    values = {k: (v.strip() if k == "email" else v.strip().upper()) for k, v in values.items()}
+    _sid_a = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdba
+    _sch_a = values.get("_school_dict") or _sdba.get_school(_sid_a)
+    values = {k: (str(v).strip() if k == "email" else str(v).strip().upper()) for k, v in values.items() if not isinstance(v, dict)}
+    values["_school_id"] = _sid_a; values["_school_dict"] = _sch_a
     DOSARE_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
@@ -2171,7 +2179,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE")
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -2180,7 +2188,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -2388,7 +2396,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     y -= 17
     draw_mixed(30, y, [
         (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
-        ("   cu instructorul auto ........................................................................", False),
+        (f"   cu instructorul auto {values.get('instructor_auto') or '........................................................................'}", False),
     ])
 
     y -= 22
@@ -2564,7 +2572,11 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
 def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple[Path, bytes]:
 
     """Genereaza toate cele 6 documente in folderul elevului de pe Desktop si returneaza si o arhiva ZIP."""
-    values = {k: (v.strip() if k == "email" else v.strip().upper()) for k, v in values.items()}
+    _sid_a = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdba
+    _sch_a = values.get("_school_dict") or _sdba.get_school(_sid_a)
+    values = {k: (str(v).strip() if k == "email" else str(v).strip().upper()) for k, v in values.items() if not isinstance(v, dict)}
+    values["_school_id"] = _sid_a; values["_school_dict"] = _sch_a
     DOSARE_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
@@ -2920,7 +2932,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE")
+    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
     c.drawCentredString(135, h - 405, "............................................")
@@ -2929,7 +2941,7 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
     c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
@@ -3137,7 +3149,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
     y -= 17
     draw_mixed(30, y, [
         (_wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."), True),
-        ("   cu instructorul auto ........................................................................", False),
+        (f"   cu instructorul auto {values.get('instructor_auto') or '........................................................................'}", False),
     ])
 
     y -= 22
@@ -3313,7 +3325,11 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
 def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple[Path, bytes]:
 
     """Genereaza toate cele 6 documente in folderul elevului de pe Desktop si returneaza si o arhiva ZIP."""
-    values = {k: (v.strip() if k == "email" else v.strip().upper()) for k, v in values.items()}
+    _sid_a = int(values.get("_school_id", 1) or 1)
+    import saas_db as _sdba
+    _sch_a = values.get("_school_dict") or _sdba.get_school(_sid_a)
+    values = {k: (str(v).strip() if k == "email" else str(v).strip().upper()) for k, v in values.items() if not isinstance(v, dict)}
+    values["_school_id"] = _sid_a; values["_school_dict"] = _sch_a
     DOSARE_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{values.get('nume', 'ELEV')}_{values.get('prenume', '')}".strip()).strip("_")
     cnp = re.sub(r"\D+", "", values.get("cnp", ""))
