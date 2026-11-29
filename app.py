@@ -58,9 +58,15 @@ def main() -> None:
     st.title(f"Generator Dosare - {_sch.get('name','S.C. DOMA IMPORT-EXPORT S.R.L.')}")
     import saas_db, saas_ui
     saas_ui.render_top_notifications(_sid)
-    tab1, tab2, tab3, tab4 = st.tabs(["1. Inscriere Cursant (Dosar 6 acte)", "2. Update Caiet Cursant", "3. Cursanti, Examene - Asistent AI", "4. Instructori - DigitalPax"])
+    _act_tab = st.session_state.get("act_tab", 1)
+    _nc1, _nc2, _nc3, _nc4 = st.columns(4)
+    if _nc1.button("1. INSCRIERE CURSANT (6 ACTE)", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()
+    if _nc2.button("2. UPDATE CAIET CURSANT", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2; st.rerun()
+    if _nc3.button("3. CURSANTI, EXAMENE - AI", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3; st.rerun()
+    if _nc4.button("4. INSTRUCTORI - DIGITALPAX", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
+    st.divider()
 
-    with tab1:
+    if _act_tab == 1:
         c1, c2, c3 = st.columns(3)
         _uv = st.session_state.get("up_v", 0)
         f_ci = c1.file_uploader("1. Act identitate (CI / CEI - fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True, key=f"u_ci_{_uv}")
@@ -107,7 +113,7 @@ def main() -> None:
             st.toast("Dosar generat!")
             st.download_button("Descarca ZIP (6 acte)", data=zip_bytes, file_name=f"Dosar_{vals['nume']}_{vals['prenume']}.zip", key=f"dl_{_sid}_{vals['cnp']}_{vals['nr_registru']}")
 
-    with tab2:
+    elif _act_tab == 2:
         st.subheader("2. Update Caiet Cursant (Orar ARR, Grupa, Orele de Teorie)")
         import saas_db as _db2
         with _db2.conn() as _c2:
@@ -180,9 +186,9 @@ def main() -> None:
             st.success(f"Caietul a fost actualizat in: {pdf_p}")
             st.download_button("Descarca Caietul Cursantului (PDF)", data=pdf_b, file_name=f"3_Caiet_{vals.get('nume','Elev')}.pdf")
 
-    with tab3:
+    elif _act_tab == 3:
         saas_ui.render_students_and_exams_tab(_sid)
-    with tab4:
+    elif _act_tab == 4:
         saas_ui.render_school_and_saas_tab(_sid, st.session_state.get("is_superadmin", False))
 
 if __name__ == "__main__":
