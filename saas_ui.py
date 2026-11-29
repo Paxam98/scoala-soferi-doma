@@ -116,7 +116,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         if clients:
             st.markdown("**Editeaza sau Activeaza / Suspenda o Scoala Clienta:**")
             sel_c = st.selectbox("Alege scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
-            cid = int(sel_c.split(" - "))
+            cid = int(sel_c.partition(" - ")[0])
             cur_c = next(x for x in clients if x["id"] == cid)
             e1, e2, e3, e4 = st.columns(4)
             enm = e1.text_input("Nume firma", value=cur_c.get("name") or "", key=f"enm_{cid}")
