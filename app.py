@@ -105,7 +105,7 @@ def main() -> None:
             saas_db.save_student(vals, str(elev_dir), _sid)
             st.success(f"Dosar salvat in: {elev_dir}")
             st.toast("Dosar generat!")
-            st.download_button("Descarca ZIP (6 acte)", data=zip_bytes, file_name=f"Dosar_{vals['nume']}.zip")
+            st.download_button("Descarca ZIP (6 acte)", data=zip_bytes, file_name=f"Dosar_{vals['nume']}_{vals['prenume']}.zip", key=f"dl_{_sid}_{vals['cnp']}_{vals['nr_registru']}")
 
     with tab2:
         st.subheader("2. Update Caiet Cursant (Orar ARR, Grupa, Orele de Teorie)")
