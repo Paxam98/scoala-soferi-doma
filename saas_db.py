@@ -105,7 +105,7 @@ def get_upcoming_exams(school_id=1, days=4):
 def ensure_saas_cols():
     with conn() as c:
         cols = [r[1] for r in c.execute("PRAGMA table_info(schools)").fetchall()]
-        for col, dflt in [("username","''"),("password","''"),("is_superadmin","0"),("motto","'Scoala de Soferi - Partener DigitalPax'"),("logo_b64","''")]:
+        for col, dflt in [("username","''"),("password","''"),("is_superadmin","0"),("motto","'Scoala de Soferi - Partener DigitalPax'"),("logo_b64","''"),("reg_com","''"),("email","''"),("arr_date","''"),("categories","'AM, A1, A2, A, B, BE, C, CE'"),("director_name","''"),("secretary_name","''")]:
             if col not in cols: c.execute(f"ALTER TABLE schools ADD COLUMN {col} TEXT DEFAULT {dflt}")
         c.execute("UPDATE schools SET username='doma', is_superadmin='1', motto='Scoala de Soferi - Din 1998 alaturi de tine!' WHERE code='doma' AND (username IS NULL OR username='')")
 

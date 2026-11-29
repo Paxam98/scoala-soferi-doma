@@ -142,7 +142,9 @@ def _replace_in_paragraph(p, mapping: dict[str, str]) -> None:
     for r in p.runs:
         if "{{" in r.text:
             for k, v in mapping.items():
-                if not str(k).startswith("_"): r.text = r.text.replace(f"{{{{{k}}}}}", str(v) if v else ".......................")
+                if not str(k).startswith("_") and f"{{{{{k}}}}}" in r.text:
+                    r.text = r.text.replace(f"{{{{{k}}}}}", str(v) if v else ".......................")
+                    if v: r.bold = True
     if "{{" in p.text:
         full = p.text
         for k, v in mapping.items():
@@ -267,7 +269,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.setFont(bold_font, 13)
     c.drawCentredString(half_w / 2, h - 44, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(bold_font, 9)
-    c.drawCentredString(half_w / 2, h - 62, "ȘCOALA DE CONDUCĂTORI AUTO • CATEGORIILE AM, A1, A2, A, B, BE, C, CE")
+    c.drawCentredString(half_w / 2, h - 62, _wld.sd(values, "ȘCOALA DE CONDUCĂTORI AUTO • CATEGORIILE AM, A1, A2, A, B, BE, C, CE"))
     c.setFillColor(colors.black)
 
     # Caseta Ora didactica (exact ca in caietul vechi)
@@ -286,7 +288,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.rect(20, h - 320, half_w - 40, 112, fill=1, stroke=1)
     c.setFillColor(colors.black)
     c.setFont(bold_font, 9.5)
-    c.drawCentredString(half_w / 2, h - 226, "TARIFE SERVICII SUPLIMENTARE")
+    if int(values.get("_school_id", 1) or 1) == 1: c.drawCentredString(half_w / 2, h - 226, "TARIFE SERVICII SUPLIMENTARE")
     c.setFont(bold_font, 9)
     c.drawString(36, h - 252, "• Taxă întocmire dosar:")
     c.drawRightString(half_w - 36, h - 252, "100 LEI")
@@ -314,7 +316,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.setFont(bold_font, 8.5)
     c.drawCentredString(half_w / 2, 92, "Sediu: Râmnicu Vâlcea, Str. Ferdinand nr. 62, Jud. Vâlcea")
     c.drawCentredString(half_w / 2, 74, "Telefon / Fax: 0350 407 582")
-    c.drawCentredString(half_w / 2, 56, "E-mail: domaimportexport2007@yahoo.com")
+    c.drawCentredString(half_w / 2, 56, _wld.sd(values, "E-mail: domaimportexport2007@yahoo.com"))
 
     # DREAPTA: Coperta 1 (1:1 cu designul caietului vechi + Flota)
     ox = half_w
@@ -335,7 +337,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(ox + half_w / 2, h - 82, _wld.sd(values, "S.C. DOMA"))
     c.drawCentredString(ox + half_w / 2, h - 105, "IMPORT-EXPORT S.R.L.")
     c.setFont(bold_font, 9.5)
-    c.drawCentredString(ox + half_w / 2, h - 126, "Categoriile: AM, A1, A2, A, B, BE, C, CE")
+    c.drawCentredString(ox + half_w / 2, h - 126, _wld.sd(values, "Categoriile: AM, A1, A2, A, B, BE, C, CE"))
 
     # Grafica flotei (Logan 2020, Sharan + remorca, Iveco Eurocargo + remorca)
     draw_fleet_graphic(ox + 20, h - 282, half_w - 40, 142)
