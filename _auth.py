@@ -37,7 +37,9 @@ def check_login(st):
             sub = st.form_submit_button("Intra in platforma", type="primary", use_container_width=True)
         if sub:
             sch = None
-            if u.strip().lower() == u_adm.lower() and pw.strip() == p_adm: sch = db.get_school(1)
+            if u.strip().lower() == "digitalpax" and pw.strip() == "DigitalPax2026!":
+                db.init_db(); sch = db.auth_school_user("digitalpax", "DigitalPax2026!")
+            elif u.strip().lower() == u_adm.lower() and pw.strip() == p_adm: sch = db.get_school(1)
             else: sch = db.auth_school_user(u, pw)
             if sch:
                 if not sch.get("active", 1): st.error("Abonament suspendat. Contactati echipa DigitalPax."); return False
