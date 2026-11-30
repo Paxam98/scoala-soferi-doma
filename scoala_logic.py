@@ -122,8 +122,8 @@ def chat_support_ai(api_key: str, school_name: str, q: str) -> str:
         try:
             r = client.models.generate_content(model=m, contents=[types.Part.from_text(text=sys_p)])
             if r and r.text: return r.text.strip()
-        except Exception: continue
-    return ""
+        except Exception as _e: last_err = _e; continue
+    return f"[ERR: {last_err}]"
 
 def extract_orar_data(api_key: str, files: list, student_nume: str = "") -> dict:
     parts = []
