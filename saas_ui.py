@@ -242,7 +242,7 @@ def render_support_ai_chat(sch):
         if api_k:
             sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, rabdator si pas cu pas cu orice intrebare despre utilizarea platformei: (1) Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, Extrage datele, Creeaza Dosarul Complet, Descarca ZIP cu 6 acte; (2) Buton 2 Update Caiet: selecteaza elevul, incarca orar ARR, Extrage Orar, Genereaza Caiet, Descarca PDF; (3) Buton 3 Cursanti si Examene: cautare AI, programare examene sala/traseu, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; (4) Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori. CONFIDENTIALITATE ABSOLUTA: Interzis sa mentionezi cine administreaza platforma, alte scoli, preturi sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug, ceva ce nu functioneaza sau cere o modificare in platforma, raspunde STRICT cu un singur cuvant: ESCALADEAZA. Intrebare utilizator: {sup_q.strip()}"
             cl = genai.Client(api_key=api_k.strip())
-            for _m in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"):
+            for _m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-3.6-flash", "gemini-3.5-flash"):
                 try:
                     _r = cl.models.generate_content(model=_m, contents=sys_p)
                     r_ai = (_r.text or "").strip()
