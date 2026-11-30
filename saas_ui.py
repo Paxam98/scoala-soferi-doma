@@ -234,24 +234,13 @@ def render_support_ai_chat(sch):
         sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
         send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
     if send_c and sup_q and sup_q.strip():
-        import os, _auth
-        from google import genai
-        api_k = _auth._get_sec(st, "GEMINI_API_KEY", "") or _auth._get_sec(st, "GOOGLE_API_KEY", "") or next((str(v) for v in st.secrets.values() if isinstance(v,str) and v.startswith("AIza")), "")
+        import _auth, scoala_logic as _lg
+        api_k = _auth._get_sec(st, "GEMINI_API_KEY", "") or _auth._get_sec(st, "GOOGLE_API_KEY", "")
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
-        if api_k:
-            sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, rabdator si pas cu pas cu orice intrebare despre utilizarea platformei: (1) Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, Extrage datele, Creeaza Dosarul Complet, Descarca ZIP cu 6 acte; (2) Buton 2 Update Caiet: selecteaza elevul, incarca orar ARR, Extrage Orar, Genereaza Caiet, Descarca PDF; (3) Buton 3 Cursanti si Examene: cautare AI, programare examene sala/traseu, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; (4) Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori. CONFIDENTIALITATE ABSOLUTA: Interzis sa mentionezi cine administreaza platforma, alte scoli, preturi sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug, ceva ce nu functioneaza sau cere o modificare in platforma, raspunde STRICT cu un singur cuvant: ESCALADEAZA. Intrebare utilizator: {sup_q.strip()}"
-            cl = genai.Client(api_key=api_k.strip())
-            for _m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-3.6-flash", "gemini-3.5-flash"):
-                try:
-                    _r = cl.models.generate_content(model=_m, contents=sys_p)
-                    r_ai = (_r.text or "").strip()
-                    if r_ai:
-                        if "ESCALADEAZA" not in r_ai.upper():
-                            ans_txt = r_ai; st_tk = "Conversatie AI"
-                        break
-                except Exception:
-                    continue
+        r_ai = _lg.chat_support_ai(api_k, sch.get("name",""), sup_q.strip()) if api_k else ""
+        if r_ai and "ESCALADEAZA" not in r_ai.upper():
+            ans_txt = r_ai; st_tk = "Conversatie AI"
         with db.conn() as c:
             c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, status) VALUES (?,?,?,?,?)", (sch["id"], sch.get("name",""), sup_q.strip(), ans_txt, st_tk))
         st.rerun()
