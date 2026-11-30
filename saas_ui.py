@@ -274,6 +274,166 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
                         for m in msgs:
                             if m.get("question") and m["question"] != "[Mesaj Echipa DigitalPax]":
                                 with st.chat_message("user"): st.write(f"**{csnm}:** {m['question']}")
+                            if m.get("ai_reply"):
+                                with st.chat_message("assistant"): st.write(f"**AI:** {m['ai_reply']}")
+                            if m.get("admin_reply"):
+                                with st.chat_message("assistant"): st.info(f"**Tu (DigitalPax):** {m['admin_reply']}")
+                    ic1, ic2, ic3 = st.columns(3)
+                    live_msg = ic1.text_input("Intervino live in chat-ul scolii:", key=f"live_in_{csid}")
+                    if ic2.button("Trimite Mesaj in Chat", type="primary", key=f"btn_live_{csid}") and live_msg.strip():
+                        with db.conn() as c: c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, admin_reply, status) VALUES (?,?,?,?,?,?)", (csid, csnm, "[Mesaj Echipa DigitalPax]", "", live_msg.strip(), "Interventie Admin"))
+                        st.rerun()
+                    if ic3.button("Marcheaza Rezolvat", key=f"btn_ok_{csid}"):
+                        with db.conn() as c: c.execute("UPDATE support_tickets SET status='Rezolvat' WHERE school_id=?", (csid,))
+                        st.rerun()
+        else: st.info("Niciun tichet de suport inregistrat momentan.")
+    else:
+        render_support_ai_chat(sch)
+    st.subheader("Setari Scoala Mea (Logo - Date Firma pe Documente)")
+    c1, c2, c3 = st.columns(3)
+    nm = c1.text_input("Denumire firma", value=sch.get("name",""), key="my_nm"); cu = c2.text_input("CUI", value=sch.get("cui",""), key="my_cu"); ar = c3.text_input("Autorizatie ARR", value=sch.get("auth_arr",""), key="my_ar")
+    c4, c5, c6, c7 = st.columns(4)
+    rc = c4.text_input("Nr. Reg. Com. (J...)", value=sch.get("reg_com",""), key="my_rc"); em = c5.text_input("E-mail scoala", value=sch.get("email",""), key="my_em"); adt = c6.text_input("Data aut. ARR", value=sch.get("arr_date",""), key="my_adt"); cats = c7.text_input("Categorii scoala", value=sch.get("categories","AM, A1, A2, A, B, BE, C, CE"), key="my_ct")
+    c8, c9, c10, c11 = st.columns(4)
+    ad = c8.text_input("Adresa sediu", value=sch.get("address",""), key="my_ad"); tl = c9.text_input("Telefon", value=sch.get("phone",""), key="my_tl"); mt = c10.text_input("Motto bara sus", value=sch.get("motto",""), key="my_mt"); lg = c11.file_uploader("Logo (PNG/JPG)", type=["png","jpg","jpeg"], key="my_lg")
+    d1, d2 = st.columns(2)
+    dir_nm = d1.text_input("Director scoala", value=sch.get("director_name",""), key="my_dir"); sec_nm = d2.text_input("Secretar scoala", value=sch.get("secretary_name",""), key="my_sec")
+    if st.button("Salveaza Datele si Logo-ul Scolii", type="primary"):
+        lp = sch.get("logo_path") or "logo_flota.png"; lb = sch.get("logo_b64") or ""
+        if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; raw_b = lg.getvalue(); Path(lp).write_bytes(raw_b); lb = base64.b64encode(raw_b).decode()
+        with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, reg_com=?, email=?, arr_date=?, categories=?, address=?, phone=?, motto=?, director_name=?, secretary_name=?, logo_path=?, logo_b64=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), rc.strip(), em.strip(), adt.strip(), cats.strip(), ad.strip(), tl.strip(), mt.strip(), dir_nm.strip(), sec_nm.strip(), lp, lb, school_id))
+        st.success("Actualizat!"); st.rerun()
+    st.divider(); st.subheader("Schimba Parola Contului")
+    pw1, pw2, pw3 = st.columns([1.2, 1.2, 1])
+    np1 = pw1.text_input("Parola noua", type="password", key="np_1"); np2 = pw2.text_input("Confirma parola", type="password", key="np_2")
+    if pw3.button("Actualizeaza Parola", use_container_width=True):
+        if len(np1.strip()) >= 4 and np1.strip() == np2.strip():
+            with db.conn() as c: c.execute("UPDATE schools SET password=? WHERE id=?", (np1.strip(), school_id))
+            st.success("Parola schimbata!")
+        else: st.error("Parolele nu coincid.")
+    st.divider(); st.subheader("Instructori Auto - Profesori Legislatie Rutiera")
+    ic1, ic2, ic3, ic4, ic5 = st.columns([1.1, 1.3, 1, 1, 1])
+    irol = ic1.selectbox("Rol", ["Instructor auto", "Profesor legislatie"], key="ni_rl"); inm = ic2.text_input("Nume si prenume", key="ni_nm"); iph = ic3.text_input("Telefon", key="ni_ph"); icr = ic4.text_input("Nr. masina / Atestat", key="ni_cr"); ict = ic5.text_input("Categorii", key="ni_ct")
+    if st.button("Adauga Personal") and inm.strip():
+        cat_val = f"{irol} ({ict.strip()})" if ict.strip() else irol
+        with db.conn() as c: c.execute("INSERT INTO instructors (school_id, name, phone, car_plate, categories) VALUES (?,?,?,?,?)", (school_id, inm.strip(), iph.strip(), icr.strip(), cat_val))
+        st.success("Adaugat!"); st.rerun()
+    with db.conn() as c: ir = [dict(r) for r in c.execute("SELECT id, name, categories AS rol_categorii, phone, car_plate FROM instructors WHERE school_id=?", (school_id,)).fetchall()]
+    if ir:
+        st.table([{k: v for k, v in x.items() if k != "id"} for x in ir])
+        sel_i_lbl = st.selectbox("Editeaza sau sterge personal:", [f"{x['id']} - {x['name']} ({x['rol_categorii']})" for x in ir], key="ed_inst_sel")
+        iid = int(sel_i_lbl.split(" - ").pop(0)); cur_i = next(x for x in ir if x["id"] == iid)
+        ei1, ei2, ei3, ei4, ei5 = st.columns([1.3, 1.3, 1, 1, 1])
+        einm = ei1.text_input("Nume", value=cur_i.get("name") or "", key=f"ein_{iid}"); eirol = ei2.text_input("Rol / Categorii", value=cur_i.get("rol_categorii") or "", key=f"eir_{iid}")
+        eiph = ei3.text_input("Telefon", value=cur_i.get("phone") or "", key=f"eip_{iid}"); eicr = ei4.text_input("Nr. masina / Atestat", value=cur_i.get("car_plate") or "", key=f"eic_{iid}")
+        if ei5.button("Salveaza", key=f"eisv_{iid}"):
+            with db.conn() as c: c.execute("UPDATE instructors SET name=?, categories=?, phone=?, car_plate=? WHERE id=?", (einm.strip(), eirol.strip(), eiph.strip(), eicr.strip(), iid))
+            st.success("Actualizat!"); st.rerun()
+        if st.button("Sterge Persoana Selectata", key=f"eidl_{iid}"):
+            with db.conn() as c: c.execute("DELETE FROM instructors WHERE id=?", (iid,))
+            st.success("Sters!"); st.rerun()
+    if is_superadmin:
+        st.divider(); st.subheader("Panou Proprietar DigitalPax - Scoli Cliente SaaS")
+        with db.conn() as c: sr = [dict(r) for r in c.execute("SELECT id, code, name, username, cui, auth_arr, address, phone, motto, plan, active FROM schools").fetchall()]
+        st.table([{k: v for k, v in x.items() if k != "motto"} for x in sr])
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        s_cd = sc1.text_input("Cod scoala", key="ns_cd"); s_nm = sc2.text_input("Denumire firma", key="ns_nm"); s_us = sc3.text_input("User login client", key="ns_us"); s_pw = sc4.text_input("Parola client", key="ns_pw")
+        sc5, sc6, sc7, sc8 = st.columns(4)
+        s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_mt = sc7.text_input("Motto scoala", key="ns_mt"); s_lg = sc8.file_uploader("Logo client", type=["png","jpg","jpeg"], key="ns_lg")
+        sc9, sc10, sc11, sc12 = st.columns(4)
+        s_rc = sc9.text_input("Nr. Reg. Com. (J...)", key="ns_rc"); s_em = sc10.text_input("E-mail scoala", key="ns_em"); s_adt = sc11.text_input("Data aut. ARR", key="ns_adt"); s_cat = sc12.text_input("Categorii scoala", value="AM, A1, A2, A, B, BE, C, CE", key="ns_cat")
+        sc13, sc14, sc15, sc16 = st.columns(4)
+        s_ad = sc13.text_input("Adresa sediu", key="ns_ad"); s_ph = sc14.text_input("Telefon client", key="ns_ph"); s_dir = sc15.text_input("Director", key="ns_dir"); s_sec = sc16.text_input("Secretar", key="ns_sec")
+        if st.button("Creeaza Cont Scoala Clienta", type="primary") and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
+            lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
+            with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
+            st.success("Cont client DigitalPax creat!"); st.rerun()
+        clients = [x for x in sr if str(x.get("is_superadmin","0")) != "1" and x.get("username") != "digitalpax"]
+        if clients:
+            sel_c = st.selectbox("Editeaza / Activeaza / Suspenda scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
+            cid = int(sel_c.split(" - ").pop(0)); cur_c = next(x for x in clients if x["id"] == cid)
+            e1, e2, e3, e4 = st.columns(4)
+            enm = e1.text_input("Nume firma", value=cur_c.get("name") or "", key=f"enm_{cid}"); ecu = e2.text_input("CUI", value=cur_c.get("cui") or "", key=f"ecu_{cid}"); ear = e3.text_input("Autorizatie ARR", value=cur_c.get("auth_arr") or "", key=f"ear_{cid}"); eph = e4.text_input("Telefon", value=cur_c.get("phone") or "", key=f"eph_{cid}")
+            e5, e6, e7, e8 = st.columns(4)
+            erc = e5.text_input("Reg. Com. (J...)", value=cur_c.get("reg_com") or "", key=f"erc_{cid}"); eem = e6.text_input("E-mail", value=cur_c.get("email") or "", key=f"eem_{cid}"); eadt = e7.text_input("Data ARR", value=cur_c.get("arr_date") or "", key=f"eadt_{cid}"); ecat = e8.text_input("Categorii", value=cur_c.get("categories") or "", key=f"ecat_{cid}")
+            e9, e10, e11, e12, e13 = st.columns(5)
+            ead = e9.text_input("Adresa", value=cur_c.get("address") or "", key=f"ead_{cid}"); emt = e10.text_input("Motto", value=cur_c.get("motto") or "", key=f"emt_{cid}"); edir = e11.text_input("Director", value=cur_c.get("director_name") or "", key=f"edir_{cid}"); esec = e12.text_input("Secretar", value=cur_c.get("secretary_name") or "", key=f"esec_{cid}"); epw = e13.text_input("Parola noua", key=f"epw_{cid}")
+            b1, b2 = st.columns(2)
+            if b1.button("Salveaza Modificarile Firmei", type="primary", key=f"bsv_{cid}"):
+                with db.conn() as c:
+                    c.execute("UPDATE schools SET name=?, cui=?, reg_com=?, auth_arr=?, arr_date=?, email=?, categories=?, phone=?, address=?, motto=?, director_name=?, secretary_name=? WHERE id=?", (enm.strip(), ecu.strip(), erc.strip(), ear.strip(), eadt.strip(), eem.strip(), ecat.strip(), eph.strip(), ead.strip(), emt.strip(), edir.strip(), esec.strip(), cid))
+                    if epw.strip(): c.execute("UPDATE schools SET password=? WHERE id=?", (epw.strip(), cid))
+                st.success("Actualizat!"); st.rerun()
+            if b2.button(f"Schimba Status Abonament (acum: {'ACTIV' if cur_c.get('active') else 'SUSPENDAT'})", key=f"btg_{cid}"):
+                with db.conn() as c: c.execute("UPDATE schools SET active = CASE WHEN active=1 THEN 0 ELSE 1 END WHERE id=?", (cid,))
+                st.success("Status schimbat!"); st.rerun()
+
+def render_support_ai_chat(sch):
+    st.subheader("Asistent AI Suport si Mentenanta DigitalPax")
+    with db.conn() as c:
+        tks = [dict(r) for r in c.execute("SELECT id, question, ai_reply, admin_reply, status, created_at FROM support_tickets WHERE school_id=? ORDER BY id ASC LIMIT 50", (sch["id"],)).fetchall()]
+        wa_row = c.execute("SELECT phone FROM schools WHERE lower(username)='digitalpax' OR is_superadmin='1' ORDER BY id DESC LIMIT 1").fetchone()
+    wa_nr = "".join(ch for ch in (wa_row["phone"] if wa_row and wa_row["phone"] else "") if ch.isdigit())
+    if wa_nr:
+        st.link_button("Contact Rapid WhatsApp Business DigitalPax", f"https://wa.me{wa_nr}")
+    with st.container(height=360, border=True):
+        with st.chat_message("assistant"):
+            st.write(f"Buna ziua, **{sch.get('name','')}**! Va multumim ca folositi platforma **DigitalPax**. Cu ce va putem ajuta astazi?")
+        for tk in tks:
+            if tk.get("question") and tk["question"] != "[Mesaj Echipa DigitalPax]":
+                with st.chat_message("user"):
+                    st.write(tk["question"])
+            if tk.get("ai_reply"):
+                with st.chat_message("assistant"):
+                    st.write(tk["ai_reply"])
+            if tk.get("admin_reply"):
+                with st.chat_message("assistant"):
+                    st.info(f"**Suport Tehnic DigitalPax:** {tk['admin_reply']}")
+    sup_q = st.chat_input("Scrie aici intrebarea sau problema ta pentru Asistentul DigitalPax...", key=f"sup_chat_in_{sch['id']}")
+    if sup_q and sup_q.strip():
+        import os
+        from google import genai
+        api_k = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
+        ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
+        st_tk = "Activ - Necesita Interventie"
+        if api_k:
+            try:
+                cl = genai.Client(api_key=api_k)
+                sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, rabdator si pas cu pas cu orice intrebare despre utilizarea platformei (Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, extragere date, generare dosar 6 acte ZIP; Buton 2 Update Caiet: selecteaza elev, incarca orar ARR, extrage orar, genereaza Caiet PDF; Buton 3 Cursanti si Examene: cautare AI, programare examene, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori). CONFIDENTIALITATE ABSOLUTA: Interzis sa mentionezi cine administreaza platforma, alte scoli, preturi sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug, ceva ce nu functioneaza sau cere o modificare in platforma, raspunde STRICT cu un singur cuvant: ESCALADEAZA. Intrebare: {sup_q.strip()}"
+                r_ai = (cl.models.generate_content(model="gemini-2.5-flash", contents=sys_p).text or "").strip()
+                if "ESCALADEAZA" not in r_ai.upper():
+                    ans_txt = r_ai; st_tk = "Conversatie AI"
+            except Exception: pass
+        with db.conn() as c:
+            c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, status) VALUES (?,?,?,?,?)", (sch["id"], sch.get("name",""), sup_q.strip(), ans_txt, st_tk))
+        st.rerun()
+    st.divider()
+
+def render_school_and_saas_tab(school_id=1, is_superadmin=False):
+    db.init_db(); db.ensure_saas_cols(); sch = db.get_school(school_id)
+    if is_superadmin:
+        st.warning("PANOU PROPRIETAR DIGITALPAX - ACCES EXCLUSIV ADMINISTRATOR")
+        with db.conn() as c:
+            open_tks = [dict(r) for r in c.execute("SELECT * FROM support_tickets ORDER BY id DESC LIMIT 20").fetchall()]
+        noi_cnt = sum(1 for x in open_tks if "Nou" in (x.get("status") or ""))
+        if noi_cnt: st.error(f"AI {noi_cnt} NOTIFICARI / TICHETE NOI DE MENTENANTA DE LA SCOLI!")
+        wa_c1, wa_c2 = st.columns(2)
+        wa_val = wa_c1.text_input("Numar WhatsApp Business DigitalPax (ex: 40744123456)", value=sch.get("phone") or "", key="adm_wa_nr")
+        if wa_c2.button("Salveaza WhatsApp Suport", key="btn_save_wa"):
+            with db.conn() as c: c.execute("UPDATE schools SET phone=? WHERE id=?", (wa_val.strip(), school_id))
+            st.success("Numar WhatsApp salvat!"); st.rerun()
+        st.subheader("Toate Discutiile & Tichetele de Mentenanta Scoli Cliente")
+        if open_tks:
+            sch_chats = {}
+            for tk in reversed(open_tks):
+                sch_chats.setdefault((tk["school_id"], tk["school_name"]), []).append(tk)
+            for (csid, csnm), msgs in sch_chats.items():
+                has_new = any("Interventie" in (m.get("status") or "") or "Nou" in (m.get("status") or "") for m in msgs)
+                with st.expander(f"{'[NECESITA INTERVENTIE] ' if has_new else ''}Conversatie Chat: {csnm} ({len(msgs)} mesaje)", expanded=has_new):
+                    with st.container(height=280, border=True):
+                        for m in msgs:
+                            if m.get("question") and m["question"] != "[Mesaj Echipa DigitalPax]":
+                                with st.chat_message("user"): st.write(f"**{csnm}:** {m['question']}")
                             if m.get("ai_reply"): 
                                 with st.chat_message("assistant"): st.write(f"**AI:** {m['ai_reply']}")
                             if m.get("admin_reply"):
