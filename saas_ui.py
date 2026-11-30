@@ -97,7 +97,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             open_tks = [dict(r) for r in c.execute("SELECT * FROM support_tickets ORDER BY id DESC LIMIT 20").fetchall()]
         noi_cnt = sum(1 for x in open_tks if "Nou" in (x.get("status") or ""))
         if noi_cnt: st.error(f"AI {noi_cnt} NOTIFICARI / TICHETE NOI DE MENTENANTA DE LA SCOLI!")
-        wa_c1, wa_c2 = st.columns()
+        wa_c1, wa_c2 = st.columns(2)
         wa_val = wa_c1.text_input("Numar WhatsApp Business DigitalPax (ex: 40744123456)", value=sch.get("phone") or "", key="adm_wa_nr")
         if wa_c2.button("Salveaza WhatsApp Suport", key="btn_save_wa"):
             with db.conn() as c: c.execute("UPDATE schools SET phone=? WHERE id=?", (wa_val.strip(), school_id))
@@ -239,7 +239,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             open_tks = [dict(r) for r in c.execute("SELECT * FROM support_tickets ORDER BY id DESC LIMIT 20").fetchall()]
         noi_cnt = sum(1 for x in open_tks if "Nou" in (x.get("status") or ""))
         if noi_cnt: st.error(f"AI {noi_cnt} NOTIFICARI / TICHETE NOI DE MENTENANTA DE LA SCOLI!")
-        wa_c1, wa_c2 = st.columns()
+        wa_c1, wa_c2 = st.columns(2)
         wa_val = wa_c1.text_input("Numar WhatsApp Business DigitalPax (ex: 40744123456)", value=sch.get("phone") or "", key="adm_wa_nr")
         if wa_c2.button("Salveaza WhatsApp Suport", key="btn_save_wa"):
             with db.conn() as c: c.execute("UPDATE schools SET phone=? WHERE id=?", (wa_val.strip(), school_id))
@@ -371,7 +371,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             open_tks = [dict(r) for r in c.execute("SELECT * FROM support_tickets ORDER BY id DESC LIMIT 20").fetchall()]
         noi_cnt = sum(1 for x in open_tks if "Nou" in (x.get("status") or ""))
         if noi_cnt: st.error(f"AI {noi_cnt} NOTIFICARI / TICHETE NOI DE MENTENANTA DE LA SCOLI!")
-        wa_c1, wa_c2 = st.columns()
+        wa_c1, wa_c2 = st.columns(2)
         wa_val = wa_c1.text_input("Numar WhatsApp Business DigitalPax (ex: 40744123456)", value=sch.get("phone") or "", key="adm_wa_nr")
         if wa_c2.button("Salveaza WhatsApp Suport", key="btn_save_wa"):
             with db.conn() as c: c.execute("UPDATE schools SET phone=? WHERE id=?", (wa_val.strip(), school_id))
