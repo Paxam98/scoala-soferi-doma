@@ -12,11 +12,16 @@ import importlib, _auth, _ui_theme, saas_db as _sdb
 importlib.reload(_auth); importlib.reload(_ui_theme)
 if not st.session_state.get("logged_in"):
     _ui_theme.apply_doma_theme(st, None)
-if not _auth.check_login(st):
-    st.stop()
+    if not _auth.check_login(st):
+        st.stop()
+    st.rerun()
 _sid = st.session_state.get("school_id", 1)
 _sch = _sdb.get_school(_sid)
 _ui_theme.apply_doma_theme(st, _sch)
+if st.session_state.get("is_superadmin"):
+    import saas_ui
+    saas_ui.render_school_and_saas_tab(_sid, True)
+    st.stop()
 
 EXTRA_FIELDS = ["categorie", "telefon", "email", "pret_curs", "nr_registru", "data_contract", "nr_unic_arr", "serie_grupa", "orar_saptamanal_json", "sedinte_teorie_json"]
 ALL_FIELDS = logic.FIELDS + EXTRA_FIELDS
