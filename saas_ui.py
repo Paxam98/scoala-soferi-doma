@@ -234,16 +234,22 @@ def render_support_ai_chat(sch):
         sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
         send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
     if send_c and sup_q and sup_q.strip():
-        import os, scoala_logic as _lg
-        api_k = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_k:
-            try: api_k = next((str(v).strip().strip(chr(34)).strip(chr(39)) for k,v in st.secrets.items() if "GEMINI" in str(k).upper() or (isinstance(v,str) and str(v).strip().startswith("AIza"))), "")
-            except Exception: pass
+        import app as _ap
+        from google import genai
+        from google.genai import types as _gt
+        api_k = _ap.get_api_key()
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
-        r_ai = _lg.chat_support_ai(api_k, sch.get("name",""), sup_q.strip()) if api_k else ""
-        if r_ai and "ESCALADEAZA" not in r_ai.upper():
-            ans_txt = r_ai; st_tk = "Conversatie AI"
+        if api_k:
+            sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, prietenos si pas cu pas la orice intrebare despre utilizarea platformei: (1) Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, Extrage datele, Creeaza Dosarul Complet, Descarca ZIP cu 6 acte; (2) Buton 2 Update Caiet: selecteaza elevul, incarca orar ARR, Extrage Orar, Genereaza Caiet, Descarca PDF; (3) Buton 3 Cursanti si Examene: cautare AI, programare examene sala/traseu, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; (4) Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori. CONFIDENTIALITATE: Nu mentiona alte scoli, tarife sau abonamente. Doar daca utilizatorul raporteaza explicit o defectiune tehnica a aplicatiei, raspunde cu: ESCALADEAZA. Mesaj: {sup_q.strip()}"
+            cl = genai.Client(api_key=api_k.strip())
+            for _m in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"):
+                try:
+                    _r = cl.models.generate_content(model=_m, contents=[_gt.Part.from_text(text=sys_p)])
+                    if _r and _r.text:
+                        if "ESCALADEAZA" not in _r.text.upper(): ans_txt = _r.text.strip(); st_tk = "Conversatie AI"
+                        break
+                except Exception: continue
         with db.conn() as c:
             c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, status) VALUES (?,?,?,?,?)", (sch["id"], sch.get("name",""), sup_q.strip(), ans_txt, st_tk))
         st.rerun()
