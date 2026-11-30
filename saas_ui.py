@@ -211,7 +211,8 @@ def render_support_ai_chat(sch):
             st.write(tk["ai_reply"])
             if tk.get("admin_reply"):
                 st.success(f"Raspuns Echipa Tehnica DigitalPax: {tk['admin_reply']}")
-    sup_q = st.chat_input("Scrie aici intrebarea sau problema ta pentru Asistentul DigitalPax...", key="sup_chat_in")
+    st.components.v1.html("<script>setTimeout(function(){var el=window.parent.document.querySelector('textarea');if(el){el.setAttribute('autocomplete','off');el.setAttribute('name','dp_chat_noid');}},300);</script>",height=0)
+    sup_q = st.chat_input("Scrie aici intrebarea sau problema ta pentru Asistentul DigitalPax...", key=f"sup_chat_in_{sch['id']}")
     if sup_q and sup_q.strip():
         import os
         from google import genai
