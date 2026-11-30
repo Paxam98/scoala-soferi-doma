@@ -15,8 +15,10 @@ if not st.session_state.get("logged_in"):
     if not _auth.check_login(st):
         st.stop()
     st.rerun()
+_sdb.ensure_saas_cols()
 _sid = st.session_state.get("school_id", 1)
 _sch = _sdb.get_school(_sid)
+st.session_state["is_superadmin"] = (str(_sch.get("username","")).strip().lower() == "digitalpax")
 _ui_theme.apply_doma_theme(st, _sch)
 if st.session_state.get("is_superadmin"):
     import saas_ui
@@ -72,6 +74,15 @@ def main() -> None:
     st.divider()
 
     if _act_tab == 1:
+        if st.button("Cursant nou (Goleste tot)", use_container_width=True):
+            for k in ALL_FIELDS: st.session_state[k] = date.today().strftime("%d.%m.%Y") if k == "data_contract" else ""
+            for zi in ZILE:
+                for d in DISC_ORAR: st.session_state[f"or_{zi}_{d}_de"] = st.session_state[f"or_{zi}_{d}_la"] = ""
+            for dk in DISC_ORAR: st.session_state[f"man_{dk}"] = ""
+            st.session_state["docs_1"] = []
+            st.session_state["up_v"] = st.session_state.get("up_v", 0) + 1
+            for _k2 in ("nr_reg_2","data_c_2","nr_arr_2","grupa_2"): st.session_state[_k2] = ""
+            st.rerun()
         c1, c2, c3 = st.columns(3)
         _uv = st.session_state.get("up_v", 0)
         f_ci = c1.file_uploader("1. Act identitate (CI / CEI - fata/verso)", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True, key=f"u_ci_{_uv}")
