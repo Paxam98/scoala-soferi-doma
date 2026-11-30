@@ -63,7 +63,7 @@ def main() -> None:
     if _nc1.button("1. INSCRIERE CURSANT (6 ACTE)", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()
     if _nc2.button("2. UPDATE CAIET CURSANT", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2; st.rerun()
     if _nc3.button("3. CURSANTI, EXAMENE - AI", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3; st.rerun()
-    if _nc4.button("4. INSTRUCTORI - DIGITALPAX", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
+    if _nc4.button("4. DETALII SCOALA & PERSONAL", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
     st.divider()
 
     if _act_tab == 1:
