@@ -136,23 +136,25 @@ def extract_orar_data(api_key: str, files: list, student_nume: str = "") -> dict
             last_e = e
     raise RuntimeError(f"Eroare API: {last_e}")
 
-def _replace_in_paragraph(p, mapping: dict[str, str]) -> None:
+def _replace_in_paragraph(p, mapping: dict) -> None:
     if "{{" not in p.text:
         return
+    parts = re.split(r"(\{\{[}]+\}\})", p.text)
     for r in p.runs:
-        if "{{" in r.text:
-            for k, v in mapping.items():
-                if not str(k).startswith("_") and f"{{{{{k}}}}}" in r.text:
-                    r.text = r.text.replace(f"{{{{{k}}}}}", str(v) if v else ".......................")
-                    if v: r.bold = True
-    if "{{" in p.text:
-        full = p.text
-        for k, v in mapping.items():
-            full = full.replace(f"{{{{{k}}}}}", v if v else ".......................")
-        if p.runs:
-            p.runs[0].text = full
-            for r in p.runs[1:]:
-                r.text = ""
+        r.text = ""
+    for idx_pt, pt in enumerate(parts):
+        if not pt:
+            continue
+        if pt.startswith("{{") and pt.endswith("}}"):
+            k = pt[2:-2].strip()
+            val = str(mapping.get(k, "")).strip() if not k.startswith("_") else ""
+            run = p.runs[0] if idx_pt == 0 and p.runs else p.add_run()
+            run.text = val if val else "......................."
+            if val:
+                run.bold = True
+        else:
+            run = p.runs[0] if idx_pt == 0 and p.runs else p.add_run()
+            run.text = pt
 
 def render_docx(template_path: Path, values: dict[str, str]) -> bytes:
     doc = Document(str(template_path))
@@ -283,19 +285,15 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 8)
     c.drawString(32, h - 185, _wld.sd(values, "Autorizație A.R.R.: seria AS nr. 10426 / 04.11.2024"))
 
-    # Caseta Tarife oficiale (doar cele 3 cerute de tine!)
-    c.setFillColorRGB(0.95, 0.97, 1.0)
-    c.rect(20, h - 320, half_w - 40, 112, fill=1, stroke=1)
-    c.setFillColor(colors.black)
-    c.setFont(bold_font, 9.5)
-    if int(values.get("_school_id", 1) or 1) == 1: c.drawCentredString(half_w / 2, h - 226, "TARIFE SERVICII SUPLIMENTARE")
-    c.setFont(bold_font, 9)
-    c.drawString(36, h - 252, "• Taxă întocmire dosar:")
-    c.drawRightString(half_w - 36, h - 252, "100 LEI")
-    c.drawString(36, h - 276, "• Oră pregătire practică Cat. B:")
-    c.drawRightString(half_w - 36, h - 276, "200 LEI")
-    c.drawString(36, h - 300, "• Oră pregătire practică Camion (Cat. C / CE):")
-    c.drawRightString(half_w - 36, h - 300, "400 LEI")
+    if int(values.get("_school_id", 1) or 1) == 1:
+        c.setFillColorRGB(0.95, 0.97, 1.0)
+        c.rect(20, h - 320, half_w - 40, 112, fill=1, stroke=1)
+        c.setFillColor(colors.black); c.setFont(bold_font, 9.5)
+        c.drawCentredString(half_w / 2, h - 226, "TARIFE SERVICII SUPLIMENTARE")
+        c.setFont(bold_font, 9)
+        c.drawString(36, h - 252, "• Taxă întocmire dosar:"); c.drawRightString(half_w - 36, h - 252, "100 LEI")
+        c.drawString(36, h - 276, "• Oră pregătire practică Cat. B:"); c.drawRightString(half_w - 36, h - 276, "200 LEI")
+        c.drawString(36, h - 300, "• Oră pregătire practică Camion (Cat. C / CE):"); c.drawRightString(half_w - 36, h - 300, "400 LEI")
 
     # Caseta Date contact & Obligatii scurte
     c.rect(20, 32, half_w - 40, 230)
@@ -314,8 +312,8 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
         oy -= 20
     c.line(28, 112, half_w - 28, 112)
     c.setFont(bold_font, 8.5)
-    c.drawCentredString(half_w / 2, 92, "Sediu: Râmnicu Vâlcea, Str. Ferdinand nr. 62, Jud. Vâlcea")
-    c.drawCentredString(half_w / 2, 74, "Telefon / Fax: 0350 407 582")
+    c.drawCentredString(half_w / 2, 92, _wld.sd(values, "Sediu: Râmnicu Vâlcea, Str. Ferdinand nr. 62, Jud. Vâlcea"))
+    c.drawCentredString(half_w / 2, 74, _wld.sd(values, "Telefon / Fax: 0350 407 582"))
     c.drawCentredString(half_w / 2, 56, _wld.sd(values, "E-mail: domaimportexport2007@yahoo.com"))
 
     # DREAPTA: Coperta 1 (1:1 cu designul caietului vechi + Flota)
@@ -335,7 +333,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     # Numele scolii mare + categorii
     c.setFont(bold_font, 19)
     c.drawCentredString(ox + half_w / 2, h - 82, _wld.sd(values, "S.C. DOMA"))
-    c.drawCentredString(ox + half_w / 2, h - 105, "IMPORT-EXPORT S.R.L.")
+    if int(values.get("_school_id", 1) or 1) == 1: c.drawCentredString(ox + half_w / 2, h - 105, "IMPORT-EXPORT S.R.L.")
     c.setFont(bold_font, 9.5)
     c.drawCentredString(ox + half_w / 2, h - 126, _wld.sd(values, "Categoriile: AM, A1, A2, A, B, BE, C, CE"))
 
