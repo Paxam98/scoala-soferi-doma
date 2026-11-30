@@ -222,7 +222,7 @@ def render_support_ai_chat(sch):
             if tk.get("question") and tk["question"]!="[Mesaj Echipa DigitalPax]": st.warning("Scoala: "+tk["question"])
             if tk.get("ai_reply"): st.info("AI DigitalPax: "+tk["ai_reply"])
             if tk.get("admin_reply"): st.success("Echipa Tehnica DigitalPax: "+tk["admin_reply"])
-    with st.form("fc_"+str(sch["id"]),clear_on_submit=True):
+    with st.form("fc_"+str(sch["id"])+"_"+str(len(tks)),clear_on_submit=True):
         a,b=st.columns((5,1));q=a.text_input("M",placeholder="Scrie liber orice intrebare...",label_visibility="collapsed");ok=b.form_submit_button("Trimite",type="primary",use_container_width=True)
     if ok and q and q.strip():
         try:
@@ -231,7 +231,7 @@ def render_support_ai_chat(sch):
                 tid=cur.lastrowid;c.commit()
         except Exception as e:
             st.error("Eroare DB: "+str(e));st.stop()
-    with st.form("fc_"+str(sch["id"]),clear_on_submit=True):
+    with st.form("fc_"+str(sch["id"])+"_"+str(len(tks)),clear_on_submit=True):
         a,b=st.columns((5,1));q=a.text_input("M",placeholder="Scrie liber orice intrebare...",label_visibility="collapsed");ok=b.form_submit_button("Trimite",type="primary",use_container_width=True)
     if ok and q and q.strip():
         try:
