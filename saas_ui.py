@@ -236,7 +236,7 @@ def render_support_ai_chat(sch):
     if send_c and sup_q and sup_q.strip():
         import os, _auth
         from google import genai
-        api_k = _auth._get_sec(st, "GEMINI_API_KEY", "")
+        api_k = _auth._get_sec(st, "GEMINI_API_KEY", "") or _auth._get_sec(st, "GOOGLE_API_KEY", "") or next((str(v) for v in st.secrets.values() if isinstance(v,str) and v.startswith("AIza")), "")
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
         if api_k:
