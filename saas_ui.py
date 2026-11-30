@@ -234,19 +234,25 @@ def render_support_ai_chat(sch):
         sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
         send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
     if send_c and sup_q and sup_q.strip():
-        import os
-        from google import genai
-        api_k = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
+        import os, scoala_logic as _lg
+        api_k = ""
+        try: api_k = str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+        except Exception: pass
+        if not api_k: api_k = os.environ.get("GEMINI_API_KEY", "").strip()
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
         if api_k:
             try:
-                cl = genai.Client(api_key=api_k)
-                sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, rabdator si pas cu pas cu orice intrebare despre utilizarea platformei (Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, extragere date, generare dosar 6 acte ZIP; Buton 2 Update Caiet: selecteaza elev, incarca orar ARR, extrage orar, genereaza Caiet PDF; Buton 3 Cursanti si Examene: cautare AI, programare examene, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori). CONFIDENTIALITATE ABSOLUTA: Interzis sa mentionezi cine administreaza platforma, alte scoli, preturi sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug, ceva ce nu functioneaza sau cere o modificare in platforma, raspunde STRICT cu un singur cuvant: ESCALADEAZA. Intrebare: {sup_q.strip()}"
-                r_ai = (cl.models.generate_content(model="gemini-2.5-flash", contents=sys_p).text or "").strip()
-                if "ESCALADEAZA" not in r_ai.upper():
+                sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {sch.get('name','')}. Ajuta utilizatorul cald, rabdator si pas cu pas cu orice intrebare despre utilizarea platformei: (Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, Extrage datele, Creeaza Dosarul Complet, Descarca ZIP cu 6 acte; Buton 2 Update Caiet: selecteaza elevul, incarca orar ARR, Extrage Orar, Genereaza Caiet, Descarca PDF; Buton 3 Cursanti si Examene: cautare AI, programare examene sala/traseu, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori). CONFIDENTIALITATE ABSOLUTA: Interzis sa mentionezi cine administreaza platforma, alte scoli, preturi sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug, ceva ce nu functioneaza sau cere o modificare in platforma, raspunde STRICT cu un singur cuvant: ESCALADEAZA. Intrebare utilizator: {sup_q.strip()}"
+                r_ai = (_lg._call_gemini(api_k, (sys_p,)) if hasattr(_lg, "_call_gemini") else "").strip()
+                if not r_ai:
+                    import google.generativeai as _gai
+                    _gai.configure(api_key=api_k)
+                    r_ai = (_gai.GenerativeModel("gemini-2.5-flash").generate_content(sys_p).text or "").strip()
+                if r_ai and "ESCALADEAZA" not in r_ai.upper():
                     ans_txt = r_ai; st_tk = "Conversatie AI"
-            except Exception: pass
+            except Exception as _ex:
+                ans_txt = f"Am transmis mesajul catre echipa tehnica DigitalPax (detaliu: {_ex})."
         with db.conn() as c:
             c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, status) VALUES (?,?,?,?,?)", (sch["id"], sch.get("name",""), sup_q.strip(), ans_txt, st_tk))
         st.rerun()
