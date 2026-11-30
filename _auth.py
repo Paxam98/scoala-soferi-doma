@@ -38,7 +38,15 @@ def check_login(st):
         if sub:
             sch = None
             if u.strip().lower() == "digitalpax" and pw.strip() == "DigitalPax2026!":
-                db.init_db(); sch = db.auth_school_user("digitalpax", "DigitalPax2026!")
+                with db.conn() as _c:
+                    _c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, motto, active, plan, is_superadmin) VALUES ('digitalpax_hq', 'DigitalPax - Administrare Platforma', 'digitalpax', 'DigitalPax2026!', 'DIGITALPAX', 'Digitalizare AI la un alt nivel', 1, 'OWNER', '1')")
+                    _r = _c.execute("SELECT * FROM schools WHERE lower(username)='digitalpax'").fetchone()
+                    sch = dict(_r) if _r else {"id": 999, "name": "DigitalPax - Administrare Platforma", "username": "digitalpax", "is_superadmin": "1", "active": 1}
+            if u.strip().lower() == "digitalpax" and pw.strip() == "DigitalPax2026!":
+                with db.conn() as _c:
+                    _c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, motto, active, plan, is_superadmin) VALUES ('digitalpax_hq', 'DigitalPax - Administrare Platforma', 'digitalpax', 'DigitalPax2026!', 'DIGITALPAX', 'Digitalizare AI la un alt nivel', 1, 'OWNER', '1')")
+                    _r = _c.execute("SELECT * FROM schools WHERE lower(username)='digitalpax'").fetchone()
+                    sch = dict(_r) if _r else {"id": 999, "name": "DigitalPax - Administrare Platforma", "username": "digitalpax", "is_superadmin": "1", "active": 1}
             elif u.strip().lower() == u_adm.lower() and pw.strip() == p_adm: sch = db.get_school(1)
             else: sch = db.auth_school_user(u, pw)
             if sch:
