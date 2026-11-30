@@ -104,14 +104,28 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             st.success("Numar WhatsApp salvat!"); st.rerun()
         st.subheader("Toate Discutiile & Tichetele de Mentenanta Scoli Cliente")
         if open_tks:
-            for tk in open_tks:
-                with st.expander(f"[{tk['status']}] {tk['school_name']} ({tk['created_at']}): {tk['question'][:60]}"):
-                    st.write(f"**Intrebare:** {tk['question']}")
-                    st.write(f"**Raspuns AI:** {tk['ai_reply']}")
-                    rep_in = st.text_input("Raspunsul tau oficial catre scoala:", value=tk.get("admin_reply") or "", key=f"adm_rep_{tk['id']}")
-                    if st.button("Trimite Raspuns & Inchide Tichet", key=f"btn_rep_{tk['id']}"):
-                        with db.conn() as c: c.execute("UPDATE support_tickets SET admin_reply=?, status='Rezolvat Admin' WHERE id=?", (rep_in.strip(), tk["id"]))
-                        st.success("Raspuns trimis scolii!"); st.rerun()
+            sch_chats = {}
+            for tk in reversed(open_tks):
+                sch_chats.setdefault((tk["school_id"], tk["school_name"]), []).append(tk)
+            for (csid, csnm), msgs in sch_chats.items():
+                has_new = any("Interventie" in (m.get("status") or "") or "Nou" in (m.get("status") or "") for m in msgs)
+                with st.expander(f"{'[NECESITA INTERVENTIE] ' if has_new else ''}Conversatie Chat: {csnm} ({len(msgs)} mesaje)", expanded=has_new):
+                    with st.container(height=280, border=True):
+                        for m in msgs:
+                            if m.get("question") and m["question"] != "[Mesaj Echipa DigitalPax]":
+                                with st.chat_message("user"): st.write(f"**{csnm}:** {m['question']}")
+                            if m.get("ai_reply"): 
+                                with st.chat_message("assistant"): st.write(f"**AI:** {m['ai_reply']}")
+                            if m.get("admin_reply"):
+                                with st.chat_message("assistant"): st.info(f"**Tu (DigitalPax):** {m['admin_reply']}")
+                    ic1, ic2, ic3 = st.columns(3)
+                    live_msg = ic1.text_input("Intervino live in chat-ul scolii:", key=f"live_in_{csid}")
+                    if ic2.button("Trimite Mesaj in Chat", type="primary", key=f"btn_live_{csid}") and live_msg.strip():
+                        with db.conn() as c: c.execute("INSERT INTO support_tickets (school_id, school_name, question, ai_reply, admin_reply, status) VALUES (?,?,?,?,?,?)", (csid, csnm, "[Mesaj Echipa DigitalPax]", "", live_msg.strip(), "Interventie Admin"))
+                        st.rerun()
+                    if ic3.button("Marcheaza Rezolvat", key=f"btn_ok_{csid}"):
+                        with db.conn() as c: c.execute("UPDATE support_tickets SET status='Rezolvat' WHERE school_id=?", (csid,))
+                        st.rerun()
         else: st.info("Niciun tichet de suport inregistrat momentan.")
     else:
         render_support_ai_chat(sch)
@@ -174,7 +188,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
             with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
-        clients = [x for x in sr if x["id"] != 1]
+        clients = [x for x in sr if str(x.get("is_superadmin","0")) != "1" and x.get("username") != "digitalpax"]
         if clients:
             sel_c = st.selectbox("Editeaza / Activeaza / Suspenda scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
             cid = int(sel_c.split(" - ").pop(0)); cur_c = next(x for x in clients if x["id"] == cid)
@@ -317,7 +331,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
             with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
-        clients = [x for x in sr if x["id"] != 1]
+        clients = [x for x in sr if str(x.get("is_superadmin","0")) != "1" and x.get("username") != "digitalpax"]
         if clients:
             sel_c = st.selectbox("Editeaza / Activeaza / Suspenda scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
             cid = int(sel_c.split(" - ").pop(0)); cur_c = next(x for x in clients if x["id"] == cid)
@@ -449,7 +463,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
             with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
-        clients = [x for x in sr if x["id"] != 1]
+        clients = [x for x in sr if str(x.get("is_superadmin","0")) != "1" and x.get("username") != "digitalpax"]
         if clients:
             sel_c = st.selectbox("Editeaza / Activeaza / Suspenda scoala clienta:", [f"{x['id']} - {x['name']}" for x in clients], key="ed_sel")
             cid = int(sel_c.split(" - ").pop(0)); cur_c = next(x for x in clients if x["id"] == cid)
