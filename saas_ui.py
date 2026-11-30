@@ -234,8 +234,8 @@ def render_support_ai_chat(sch):
         sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
         send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
     if send_c and sup_q and sup_q.strip():
-        import _auth, scoala_logic as _lg
-        api_k = _auth._get_sec(st, "GEMINI_API_KEY", "") or _auth._get_sec(st, "GOOGLE_API_KEY", "")
+        import app as _ap, scoala_logic as _lg
+        api_k = _ap.get_api_key()
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
         r_ai = _lg.chat_support_ai(api_k, sch.get("name",""), sup_q.strip()) if api_k else ""
