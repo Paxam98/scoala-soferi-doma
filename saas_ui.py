@@ -210,40 +210,50 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
 
 
 def render_support_ai_chat(sch):
-    st.subheader('Asistent AI DigitalPax v3.0')
+    st.subheader("Asistent AI DigitalPax v3.0")
     with db.conn() as c:
-        tks=[dict(r) for r in c.execute('SELECT * FROM support_tickets WHERE school_id=? ORDER BY id ASC LIMIT 50',(sch['id'],)).fetchall()]
-        wa=c.execute('SELECT phone FROM schools WHERE lower(username)=\'digitalpax\' OR is_superadmin=\'1\' ORDER BY id DESC LIMIT 1').fetchone()
-    wn=''.join(ch for ch in (wa['phone'] if wa and wa['phone'] else '') if ch.isdigit())
-    if wn: st.link_button('Contact Rapid WhatsApp Business DigitalPax','https://wa.me/'+wn)
+        tks=[dict(r) for r in c.execute("SELECT * FROM support_tickets WHERE school_id=? ORDER BY id ASC LIMIT 50",(sch["id"],)).fetchall()]
+        wa=c.execute("SELECT phone FROM schools WHERE lower(username)='digitalpax' OR is_superadmin='1' ORDER BY id DESC LIMIT 1").fetchone()
+    wn="".join(ch for ch in (wa["phone"] if wa and wa["phone"] else "") if ch.isdigit())
+    if wn: st.link_button("Contact Rapid WhatsApp Business DigitalPax","https://wa.me/"+wn)
     with st.container(height=500,border=True):
-        st.info('Asistent AI DigitalPax: Buna ziua, '+str(sch.get('name',''))+'! Intrebati-ma absolut orice doriti!')
+        st.info("Asistent AI DigitalPax: Buna ziua, "+str(sch.get("name",""))+"! Intrebati-ma absolut orice doriti!")
         for tk in tks:
-            if tk.get('question') and tk['question']!='[Mesaj Echipa DigitalPax]': st.warning('Scoala: '+tk['question'])
-            if tk.get('ai_reply'): st.info('AI DigitalPax: '+tk['ai_reply'])
-            if tk.get('admin_reply'): st.success('Echipa Tehnica DigitalPax: '+tk['admin_reply'])
-    with st.form('fc_'+str(sch['id']),clear_on_submit=True):
-        a,b=st.columns((5,1));q=a.text_input('M',placeholder='Scrie liber orice intrebare...',label_visibility='collapsed');ok=b.form_submit_button('Trimite',type='primary',use_container_width=True)
+            if tk.get("question") and tk["question"]!="[Mesaj Echipa DigitalPax]": st.warning("Scoala: "+tk["question"])
+            if tk.get("ai_reply"): st.info("AI DigitalPax: "+tk["ai_reply"])
+            if tk.get("admin_reply"): st.success("Echipa Tehnica DigitalPax: "+tk["admin_reply"])
+    with st.form("fc_"+str(sch["id"]),clear_on_submit=True):
+        a,b=st.columns((5,1));q=a.text_input("M",placeholder="Scrie liber orice intrebare...",label_visibility="collapsed");ok=b.form_submit_button("Trimite",type="primary",use_container_width=True)
     if ok and q and q.strip():
-        ans='Nu am putut obtine raspuns AI.';st_t='Conversatie AI'
+        try:
+            with db.conn() as c:
+                cur=c.execute("INSERT INTO support_tickets (school_id,school_name,question,ai_reply,status) VALUES (?,?,?,?,?)",(sch["id"],sch.get("name",""),q.strip(),"Se genereaza raspunsul...","Conversatie AI"))
+                tid=cur.lastrowid;c.commit()
+        except Exception as e:
+            st.error("Eroare DB: "+str(e));st.stop()
+    with st.form("fc_"+str(sch["id"]),clear_on_submit=True):
+        a,b=st.columns((5,1));q=a.text_input("M",placeholder="Scrie liber orice intrebare...",label_visibility="collapsed");ok=b.form_submit_button("Trimite",type="primary",use_container_width=True)
+    if ok and q and q.strip():
+        try:
+            with db.conn() as c:
+                cur=c.execute("INSERT INTO support_tickets (school_id,school_name,question,ai_reply,status) VALUES (?,?,?,?,?)",(sch["id"],sch.get("name",""),q.strip(),"Se genereaza raspunsul...","Conversatie AI"))
+                tid=cur.lastrowid;c.commit()
+        except Exception as e:
+            st.error("Eroare DB: "+str(e));st.stop()
+        ans="Nu am putut contacta AI."
         try:
             import os;from google import genai;from google.genai import types as gt
-            k=os.environ.get('GEMINI_API_KEY','').strip()
-            if not k:
-                try: k=str(st.secrets.get('GEMINI_API_KEY','')).strip()
-                except Exception: pass
-            if not k: ans='Cheia GEMINI_API_KEY lipseste din Secrets.'
+            k=(os.environ.get("GEMINI_API_KEY") or str(st.secrets.get("GEMINI_API_KEY",""))).strip()
+            if not k: ans="Cheia GEMINI_API_KEY lipseste."
             else:
-                cl=genai.Client(api_key=k);hist=str([(x['question'],x['ai_reply'],x['admin_reply']) for x in tks[-6:]])
-                pr='Esti un AI inteligent ca ChatGPT in platforma DigitalPax (1.Inscriere Cursant 6 acte ZIP, 2.Update Caiet orar ARR, 3.Cursanti si Examene/Update Final, 4.Detalii Scoala) pentru scoala '+str(sch.get('name',''))+'. Raspunde liber, natural si complet la orice intrebare (utilizare platforma, legislatie rutiera, ARR, DRPCIV, elevi). Nu divulga alte scoli/tarife. Istoric: '+hist+' | Intrebare: '+q.strip()
-                for mod in ('gemini-3.6-flash','gemini-3.5-flash','gemini-2.5-flash'):
+                cl=genai.Client(api_key=k);hist=str([(x["question"],x["ai_reply"],x["admin_reply"]) for x in tks[-6:]])
+                pr="Esti un AI inteligent ca ChatGPT in platforma DigitalPax (1.Inscriere Cursant 6 acte ZIP, 2.Update Caiet orar ARR, 3.Cursanti si Examene/Update Final, 4.Detalii Scoala) pentru scoala "+str(sch.get("name",""))+". Raspunde liber, natural si complet la orice intrebare. Istoric: "+hist+" - Intrebare: "+q.strip()
+                for mod in ("gemini-3.6-flash","gemini-3.5-flash","gemini-3.8-flash","gemini-3.1-flash-lite","gemini-2.5-flash"):
                     try:
                         r=cl.models.generate_content(model=mod,contents=[gt.Part.from_text(text=pr)])
                         if r and r.text: ans=r.text.strip();break
-                    except Exception as e: ans='Eroare AI: '+str(e)
-        except Exception as _te: ans='Eroare sistem: '+str(_te)
-        with db.conn() as c:
-            c.execute('INSERT INTO support_tickets (school_id,school_name,question,ai_reply,status) VALUES (?,?,?,?,?)',(sch['id'],sch.get('name',''),q.strip(),ans,st_t))
-            c.commit()
+                    except Exception as e: ans="Eroare AI: "+str(e)
+        except Exception as te: ans="Eroare sistem: "+str(te)
+        with db.conn() as c: c.execute("UPDATE support_tickets SET ai_reply=? WHERE id=?",(ans,tid));c.commit()
         st.rerun()
     st.divider()
