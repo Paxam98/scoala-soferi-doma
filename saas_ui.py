@@ -378,7 +378,7 @@ def render_support_ai_chat(sch):
         import app as _ap
         from google import genai
         from google.genai import types as _gt
-        api_k = _ap.get_api_key()
+        api_k = __import__('os').environ.get('GEMINI_API_KEY','') or next((str(v) for v in st.secrets.values() if isinstance(v,str) and v.startswith('AIza')), '')
         hist = "\n".join(f"Utilizator: {x['question']}\nAI: {x['ai_reply']}" for x in tks[-6:] if x.get("question") != "[Mesaj Echipa DigitalPax]")
         sys_p = f"Esti un Asistent AI inteligent, natural si prietenos pentru platforma DigitalPax, discutand cu scoala de soferi {sch.get('name','')} (CUI: {sch.get('cui','')}, ARR: {sch.get('auth_arr','')}, Categorii: {sch.get('categories','')}). Conversati liber si natural la orice intrebare despre platforma (1. Inscriere Cursant si dosar 6 acte ZIP; 2. Update Caiet cu orar ARR; 3. Cursanti si Examene, cautare AI, programari, Update Final; 4. Detalii Scoala si Personal) sau activitatea scolii auto. Nu divulga alte scoli sau abonamente. Doar la erori grave de sistem care cer interventie tehnica umana, incepe raspunsul cu [MENTENANTA]. Istoric:\n{hist}\nMesaj: {sup_q.strip()}"
         ans_txt = "Nu am putut contacta serverul AI momentan."
@@ -547,7 +547,7 @@ def render_support_ai_chat(sch):
         import app as _ap
         from google import genai
         from google.genai import types as _gt
-        api_k = _ap.get_api_key()
+        api_k = __import__('os').environ.get('GEMINI_API_KEY','') or next((str(v) for v in st.secrets.values() if isinstance(v,str) and v.startswith('AIza')), '')
         ans_txt = "Am inregistrat mesajul dumneavoastra si am notificat echipa tehnica DigitalPax. Un specialist va interveni direct aici in conversatie in cel mai scurt timp!"
         st_tk = "Activ - Necesita Interventie"
         if api_k:
