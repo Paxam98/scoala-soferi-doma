@@ -231,15 +231,6 @@ def render_support_ai_chat(sch):
                 tid=cur.lastrowid;c.commit()
         except Exception as e:
             st.error("Eroare DB: "+str(e));st.stop()
-    with st.form("fc_"+str(sch["id"])+"_"+str(len(tks)),clear_on_submit=True):
-        a,b=st.columns((5,1));q=a.text_input("M",placeholder="Scrie liber orice intrebare...",label_visibility="collapsed");ok=b.form_submit_button("Trimite",type="primary",use_container_width=True)
-    if ok and q and q.strip():
-        try:
-            with db.conn() as c:
-                cur=c.execute("INSERT INTO support_tickets (school_id,school_name,question,ai_reply,status) VALUES (?,?,?,?,?)",(sch["id"],sch.get("name",""),q.strip(),"Se genereaza raspunsul...","Conversatie AI"))
-                tid=cur.lastrowid;c.commit()
-        except Exception as e:
-            st.error("Eroare DB: "+str(e));st.stop()
         ans="Nu am putut contacta AI."
         try:
             import os;from google import genai;from google.genai import types as gt
