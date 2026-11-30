@@ -229,8 +229,11 @@ def render_support_ai_chat(sch):
             if tk.get("admin_reply"):
                 with st.chat_message("assistant"):
                     st.info(f"**Suport Tehnic DigitalPax:** {tk['admin_reply']}")
-    sup_q = st.chat_input("Scrie aici intrebarea sau problema ta pentru Asistentul DigitalPax...", key=f"sup_chat_in_{sch['id']}")
-    if sup_q and sup_q.strip():
+    with st.form(f"frm_chat_{sch['id']}", clear_on_submit=True):
+        cc1, cc2 = st.columns([4, 1])
+        sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
+        send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
+    if send_c and sup_q and sup_q.strip():
         import os
         from google import genai
         api_k = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
@@ -389,8 +392,11 @@ def render_support_ai_chat(sch):
             if tk.get("admin_reply"):
                 with st.chat_message("assistant"):
                     st.info(f"**Suport Tehnic DigitalPax:** {tk['admin_reply']}")
-    sup_q = st.chat_input("Scrie aici intrebarea sau problema ta pentru Asistentul DigitalPax...", key=f"sup_chat_in_{sch['id']}")
-    if sup_q and sup_q.strip():
+    with st.form(f"frm_chat_{sch['id']}", clear_on_submit=True):
+        cc1, cc2 = st.columns([4, 1])
+        sup_q = cc1.text_input("Scrie mesajul tau aici:", placeholder="Ex: Cum actualizez orarul pe caiet?", label_visibility="collapsed")
+        send_c = cc2.form_submit_button("Trimite", type="primary", use_container_width=True)
+    if send_c and sup_q and sup_q.strip():
         import os
         from google import genai
         api_k = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
