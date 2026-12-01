@@ -6,7 +6,7 @@ def _extract_judet(sch, vals=None):
     vals = vals or {}; sch = sch or {}
     if int(sch.get("id", 1)) == 1: return "VÂLCEA"
     adr = (sch.get("address") or "").strip()
-    for pat in (r"jud\.\s*([A-Za-z -]+)", r"judetul\s+([A-Za-z -]+)", r"județul\s+([A-Za-z -]+)"):
+    for pat in (r"jud\.\s*([^,;\n]+)", r"judetul\s+([^,;\n]+)", r"județul\s+([^,;\n]+)"):
         m = re.search(pat, adr, flags=re.IGNORECASE)
         if m: return m.group(1).strip().upper()
     if "BUCURESTI" in adr.upper() or "BUCUREȘTI" in adr.upper(): return "BUCUREȘTI"
@@ -75,7 +75,8 @@ def brand_docx(docx_bytes, sch, vals=None):
         orig = p.text
         new_t = _apply_re(orig, pairs)
         if new_t != orig:
-            bold_vals = [rep for _, rep in pairs if rep and len(rep) >= 3 and rep in new_t]
+            prev_b = [r.text for r in p.runs if r.bold and len(r.text.strip()) >= 2]
+            bold_vals = prev_b + [rep for _, rep in pairs if rep and len(rep) >= 3 and rep in new_t]
             parts = [new_t]
             for bv in sorted(set(bold_vals), key=len, reverse=True):
                 nxt = []
