@@ -33,7 +33,7 @@ class _PgCur:
         if "RETURNING id" in ts:
             try:
                 r = self._c.fetchone()
-                if r: self.lastrowid = r
+                if r: self.lastrowid = next(iter(r))
             except Exception: pass
         return self
     def executescript(self, script):
@@ -42,7 +42,7 @@ class _PgCur:
         return self
     def _wrap(self, r):
         if r is None: return None
-        cols = [d for d in self._c.description]
+        cols = [d.name for d in self._c.description]
         return _Row(zip(cols, r))
     def fetchone(self):
         return self._wrap(self._c.fetchone())
