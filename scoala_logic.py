@@ -393,7 +393,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     ox = half_w
     c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
-    c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
+    c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 118, "DIRECTOR,"); c.drawCentredString(ox + half_w / 2, h - 133, ((values.get("_school_dict") or {}).get("director_name") or "").upper()); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(ox + 32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(ox + 100, cy, val if val else "................................................."); cy -= 31
@@ -669,30 +669,61 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
 
     # Semnaturi stanga / dreapta (linii punctate libere)
     c.setFont(font, 10)
-    c.drawCentredString(155, h - 250, "Director școală,")
+    _sch_f = values.get("_school_dict") or {}
+    _dir_n = (values.get("director_name") or _sch_f.get("director_name") or "").strip()
+    _sec_n = (values.get("secretary_name") or _sch_f.get("secretary_name") or "").strip()
+    c.drawCentredString(155, h - 246, "Director școală,")
+    if _dir_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(155, h - 259, _dir_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(155, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(155, h - 280, "(nume, prenume, semnătura și ștampila)")
 
     c.setFont(font, 10)
-    c.drawCentredString(435, h - 250, "Secretar,")
+    c.drawCentredString(435, h - 246, "Secretar,")
+    if _sec_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(435, h - 259, _sec_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(435, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
+    def _get_at(nm):
+        if not nm: return ""
+        try:
+            import saas_db as _sba
+            with _sba.conn() as _ca:
+                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
+                return (r["car_plate"] or "").strip() if r else ""
+        except Exception: return ""
+    _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _i_nm = (values.get("instructor_auto") or "").strip().upper()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
-    c.drawCentredString(135, h - 405, "............................................")
+    if _p_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(135, h - 385, _p_nm)
+    if _p_at:
+        c.setFont(font, 8.0); c.drawCentredString(135, h - 397, _p_at)
+    c.setFont(font, 9); c.drawCentredString(135, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(135, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
-    c.drawCentredString(295, h - 405, "............................................")
+    if _i_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(295, h - 385, _i_nm)
+    if _i_at:
+        c.setFont(font, 8.0); c.drawCentredString(295, h - 397, _i_at)
+    c.setFont(font, 9); c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(295, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(295, h - 429, "Nr. atestat/valabil până la data de")
@@ -1427,30 +1458,61 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
 
     # Semnaturi stanga / dreapta (linii punctate libere)
     c.setFont(font, 10)
-    c.drawCentredString(155, h - 250, "Director școală,")
+    _sch_f = values.get("_school_dict") or {}
+    _dir_n = (values.get("director_name") or _sch_f.get("director_name") or "").strip()
+    _sec_n = (values.get("secretary_name") or _sch_f.get("secretary_name") or "").strip()
+    c.drawCentredString(155, h - 246, "Director școală,")
+    if _dir_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(155, h - 259, _dir_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(155, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(155, h - 280, "(nume, prenume, semnătura și ștampila)")
 
     c.setFont(font, 10)
-    c.drawCentredString(435, h - 250, "Secretar,")
+    c.drawCentredString(435, h - 246, "Secretar,")
+    if _sec_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(435, h - 259, _sec_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(435, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
+    def _get_at(nm):
+        if not nm: return ""
+        try:
+            import saas_db as _sba
+            with _sba.conn() as _ca:
+                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
+                return (r["car_plate"] or "").strip() if r else ""
+        except Exception: return ""
+    _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _i_nm = (values.get("instructor_auto") or "").strip().upper()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
-    c.drawCentredString(135, h - 405, "............................................")
+    if _p_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(135, h - 385, _p_nm)
+    if _p_at:
+        c.setFont(font, 8.0); c.drawCentredString(135, h - 397, _p_at)
+    c.setFont(font, 9); c.drawCentredString(135, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(135, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
-    c.drawCentredString(295, h - 405, "............................................")
+    if _i_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(295, h - 385, _i_nm)
+    if _i_at:
+        c.setFont(font, 8.0); c.drawCentredString(295, h - 397, _i_at)
+    c.setFont(font, 9); c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(295, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(295, h - 429, "Nr. atestat/valabil până la data de")
@@ -1937,7 +1999,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); draw_practica_page(0, "10"); ox = half_w
     c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
-    c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
+    c.setFont(bold_font, 8.5); c.drawCentredString(ox + half_w / 2, h - 118, "DIRECTOR,"); c.drawCentredString(ox + half_w / 2, h - 133, ((values.get("_school_dict") or {}).get("director_name") or "").upper()); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
     for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(ox + 32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(ox + 100, cy, val if val else "................................................."); cy -= 31
@@ -2185,30 +2247,61 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
 
     # Semnaturi stanga / dreapta (linii punctate libere)
     c.setFont(font, 10)
-    c.drawCentredString(155, h - 250, "Director școală,")
+    _sch_f = values.get("_school_dict") or {}
+    _dir_n = (values.get("director_name") or _sch_f.get("director_name") or "").strip()
+    _sec_n = (values.get("secretary_name") or _sch_f.get("secretary_name") or "").strip()
+    c.drawCentredString(155, h - 246, "Director școală,")
+    if _dir_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(155, h - 259, _dir_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(155, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(155, h - 280, "(nume, prenume, semnătura și ștampila)")
 
     c.setFont(font, 10)
-    c.drawCentredString(435, h - 250, "Secretar,")
+    c.drawCentredString(435, h - 246, "Secretar,")
+    if _sec_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(435, h - 259, _sec_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(435, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
+    def _get_at(nm):
+        if not nm: return ""
+        try:
+            import saas_db as _sba
+            with _sba.conn() as _ca:
+                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
+                return (r["car_plate"] or "").strip() if r else ""
+        except Exception: return ""
+    _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _i_nm = (values.get("instructor_auto") or "").strip().upper()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
-    c.drawCentredString(135, h - 405, "............................................")
+    if _p_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(135, h - 385, _p_nm)
+    if _p_at:
+        c.setFont(font, 8.0); c.drawCentredString(135, h - 397, _p_at)
+    c.setFont(font, 9); c.drawCentredString(135, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(135, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
-    c.drawCentredString(295, h - 405, "............................................")
+    if _i_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(295, h - 385, _i_nm)
+    if _i_at:
+        c.setFont(font, 8.0); c.drawCentredString(295, h - 397, _i_at)
+    c.setFont(font, 9); c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(295, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(295, h - 429, "Nr. atestat/valabil până la data de")
@@ -2942,30 +3035,61 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
 
     # Semnaturi stanga / dreapta (linii punctate libere)
     c.setFont(font, 10)
-    c.drawCentredString(155, h - 250, "Director școală,")
+    _sch_f = values.get("_school_dict") or {}
+    _dir_n = (values.get("director_name") or _sch_f.get("director_name") or "").strip()
+    _sec_n = (values.get("secretary_name") or _sch_f.get("secretary_name") or "").strip()
+    c.drawCentredString(155, h - 246, "Director școală,")
+    if _dir_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(155, h - 259, _dir_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(155, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(155, h - 280, "(nume, prenume, semnătura și ștampila)")
 
     c.setFont(font, 10)
-    c.drawCentredString(435, h - 250, "Secretar,")
+    c.drawCentredString(435, h - 246, "Secretar,")
+    if _sec_n:
+        c.setFont(bold_font, 8.8)
+        c.drawCentredString(435, h - 259, _sec_n.upper())
+        c.setFont(font, 10)
     c.drawCentredString(435, h - 268, "..................................................")
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
+    def _get_at(nm):
+        if not nm: return ""
+        try:
+            import saas_db as _sba
+            with _sba.conn() as _ca:
+                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
+                return (r["car_plate"] or "").strip() if r else ""
+        except Exception: return ""
+    _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _i_nm = (values.get("instructor_auto") or "").strip().upper()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
     c.setFont(font, 9)
-    c.drawCentredString(135, h - 330, "PROFESOR DE"); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", "")); c.drawCentredString(135, h - 355, values.get("profesor_legislatie", ""))
+    c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
     c.drawCentredString(135, h - 356, "RUTIERĂ")
-    c.drawCentredString(135, h - 405, "............................................")
+    if _p_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(135, h - 385, _p_nm)
+    if _p_at:
+        c.setFont(font, 8.0); c.drawCentredString(135, h - 397, _p_at)
+    c.setFont(font, 9); c.drawCentredString(135, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(135, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(135, h - 429, "Nr. atestat/valabil până la data de")
 
     c.setFont(font, 9)
-    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE"); c.drawCentredString(295, h - 355, values.get("instructor_auto", "")); c.drawCentredString(295, h - 355, values.get("instructor_auto", ""))
+    c.drawCentredString(295, h - 330, "INSTRUCTOR AUTO DE")
     c.drawCentredString(295, h - 343, "PREGĂTIRE PRACTICĂ")
-    c.drawCentredString(295, h - 405, "............................................")
+    if _i_nm:
+        c.setFont(bold_font, 8.5); c.drawCentredString(295, h - 385, _i_nm)
+    if _i_at:
+        c.setFont(font, 8.0); c.drawCentredString(295, h - 397, _i_at)
+    c.setFont(font, 9); c.drawCentredString(295, h - 405, "............................................")
     c.setFont(font, 7)
     c.drawCentredString(295, h - 418, "(nume, prenume, semnătura, ștampila)")
     c.drawCentredString(295, h - 429, "Nr. atestat/valabil până la data de")
