@@ -345,13 +345,13 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.drawCentredString(ox + half_w / 2, h - 82, _wld.sd(values, "S.C. DOMA"))
     if int(values.get("_school_id", 1) or 1) == 1: c.drawCentredString(ox + half_w / 2, h - 105, "IMPORT-EXPORT S.R.L.")
     c.setFont(bold_font, 9.5)
-    c.drawCentredString(ox + half_w / 2, h - 126, _wld.sd(values, "Categoriile: AM, A1, A2, A, B, BE, C, CE"))
+    c.drawCentredString(ox + half_w / 2, h - 126, "Categoriile: " + ((values.get("_school_dict") or {}).get("categories") or ""))
 
     # Grafica flotei (Logan 2020, Sharan + remorca, Iveco Eurocargo + remorca)
     draw_fleet_graphic(ox + 20, h - 282, half_w - 40, 142)
     c.setFillColorRGB(0.08, 0.25, 0.55)
     c.setFont(bold_font, 11.5)
-    c.drawCentredString(ox + half_w / 2, 290, "Doma din 1998 alături de tine!")
+    c.drawCentredString(ox + half_w / 2, 290, ((values.get("_school_dict") or {}).get("motto") or ""))
     c.setFillColor(colors.black)
 
     # Caseta datele elevului mai compacta
