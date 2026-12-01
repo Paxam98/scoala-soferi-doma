@@ -1,12 +1,76 @@
-import sqlite3, json, re
+import os, sqlite3, json, re
 from datetime import datetime
 from pathlib import Path
 
+def _get_db_url():
+    u = os.environ.get("DATABASE_URL", "").strip()
+    if not u:
+        try:
+            import streamlit as st
+            u = str(st.secrets.get("DATABASE_URL", "")).strip()
+        except Exception:
+            pass
+    return u
+class _Row(dict):
+    def __getitem__(self, k):
+        return list(self.values())[k] if isinstance(k, int) else super().__getitem__(k)
+
+class _PgCur:
+    def __init__(self, cur):
+        self._c = cur; self.lastrowid = None
+    def _tr(self, sql):
+        s = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        m = re.match(r"\s*PRAGMA\s+table_info\((\w+)\)", s, flags=re.IGNORECASE)
+        if m:
+            return f"SELECT ordinal_position-1 AS cid, column_name AS name, data_type AS type FROM information_schema.columns WHERE table_schema='public' AND table_name='{m.group(1)}'"
+        s = s.replace("?", "%s")
+        if re.match(r"\s*INSERT\s+INTO\s+", s, flags=re.IGNORECASE) and "RETURNING" not in s.upper():
+            s = s.rstrip().rstrip(";") + " RETURNING id"
+        return s
+    def execute(self, sql, params=None):
+        ts = self._tr(sql)
+        self._c.execute(ts, tuple(params) if params is not None else None)
+        if "RETURNING id" in ts:
+            try:
+                r = self._c.fetchone()
+                if r: self.lastrowid = r
+            except Exception: pass
+        return self
+    def executescript(self, script):
+        for stmt in script.split(";"):
+            if stmt.strip(): self.execute(stmt)
+        return self
+    def _wrap(self, r):
+        if r is None: return None
+        cols = [d for d in self._c.description]
+        return _Row(zip(cols, r))
+    def fetchone(self):
+        return self._wrap(self._c.fetchone())
+    def fetchall(self):
+        return [self._wrap(r) for r in self._c.fetchall()]
+
+class _PgConn:
+    def __init__(self, url):
+        import psycopg2
+        self._cn = psycopg2.connect(url, sslmode="require")
+    def execute(self, sql, params=None):
+        return _PgCur(self._cn.cursor()).execute(sql, params)
+    def executescript(self, script):
+        return _PgCur(self._cn.cursor()).executescript(script)
+    def commit(self): self._cn.commit()
+    def close(self): self._cn.close()
+    def __enter__(self): return self
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type: self._cn.rollback()
+        else: self._cn.commit()
+        self._cn.close()
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
 
 def conn():
+    u = _get_db_url()
+    if u: return _PgConn(u)
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
     return c
@@ -122,3 +186,10 @@ def get_school(school_id):
     with conn() as c:
         r = c.execute("SELECT * FROM schools WHERE id=?", (school_id,)).fetchone()
         return dict(r) if r else None
+
+def enable_pg_security():
+    if not _get_db_url(): return
+    with conn() as c:
+        for tbl in ('schools','instructors','students','student_docs','support_tickets'):
+            try: c.execute('ALTER TABLE '+tbl+' ENABLE ROW LEVEL SECURITY')
+            except Exception: pass
