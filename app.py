@@ -106,7 +106,7 @@ def main() -> None:
                 for okm in ok_n: st.info(f"Reverificare AI: {okm}")
                 if iss: st.warning("ATENTIE REVERIFICARE DATE AI:\n- " + "\n- ".join(iss))
 
-        r1, r2, r3, r4 = st.columns(5)
+        r1, r2, r3, r4 = st.columns(4)
         r1.text_input("Nr. registru / contract (ex. 74)", key="nr_registru")
         r2.text_input("Data contract (ZZ.LL.AAAA)", key="data_contract")
         r3.text_input("Nr. unic registru ARR", key="nr_unic_arr")
@@ -175,7 +175,7 @@ def main() -> None:
                     st.rerun()
                     st.success(f"Orar extras! Grupa: {od.get('grupa','-')} | Cod ARR:. {od.get('cod_unic_arr','-')}")
 
-        c1b, c2b, c3b, c4b = st.columns(5)
+        c1b, c2b, c3b, c4b = st.columns(4)
         c1b.text_input("Nr. registru scoala (ex. 74)", key="nr_reg_2", )
         c2b.text_input("Data contract (ZZ.LL.AAAA)", key="data_c_2", )
         c3b.text_input("Nr. unic ARR", key="nr_arr_2", )
@@ -190,7 +190,7 @@ def main() -> None:
                 zc[1 + idx * 2].text_input("de", key=f"or_{zi}_{d}_de", label_visibility="collapsed", placeholder="de la ora")
                 zc[2 + idx * 2].text_input("la", key=f"or_{zi}_{d}_la", label_visibility="collapsed", placeholder="la ora")
         st.markdown("**Ore si Date pe Disciplina in Caiet (ex. 05.11.2026=4 - un rand pe zi)**")
-        oc1, oc2, oc3, oc4 = st.columns(5)
+        oc1, oc2, oc3, oc4 = st.columns(4)
         oc1.text_area("Legislatie rutiera", key="man_leg", height=110)
         oc2.text_area("Conducere preventiva", key="man_prev", height=110)
         oc3.text_area("Prim ajutor", key="man_prim", height=110)
