@@ -23,7 +23,9 @@ class _PgCur:
         m = re.match(r"\s*PRAGMA\s+table_info\((\w+)\)", s, flags=re.IGNORECASE)
         if m:
             return f"SELECT ordinal_position-1 AS cid, column_name AS name, data_type AS type FROM information_schema.columns WHERE table_schema='public' AND table_name='{m.group(1)}'"
-        s = s.replace("?", "%s")
+        has_ign = "INSERT OR IGNORE INTO" in s.upper()
+        s = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", s, flags=re.IGNORECASE).replace("?", "%s")
+        if has_ign and "ON CONFLICT" not in s.upper(): s = s.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
         if re.match(r"\s*INSERT\s+INTO\s+", s, flags=re.IGNORECASE) and "RETURNING" not in s.upper():
             s = s.rstrip().rstrip(";") + " RETURNING id"
         return s
