@@ -51,21 +51,37 @@ class _PgCur:
     def fetchall(self):
         return [self._wrap(r) for r in self._c.fetchall()]
 
+_POOL = None
+def _get_pool(url):
+    global _POOL
+    if _POOL is None:
+        from psycopg2.pool import ThreadedConnectionPool
+        _POOL = ThreadedConnectionPool(1, 10, url, sslmode="require")
+    return _POOL
+
 class _PgConn:
     def __init__(self, url):
-        import psycopg2
-        self._cn = psycopg2.connect(url, sslmode="require")
+        self._p = _get_pool(url)
+        self._cn = self._p.getconn()
+        try:
+            with self._cn.cursor() as cu: cu.execute("SELECT 1")
+        except Exception:
+            try: self._p.putconn(self._cn, close=True)
+            except Exception: pass
+            self._cn = self._p.getconn()
     def execute(self, sql, params=None):
         return _PgCur(self._cn.cursor()).execute(sql, params)
     def executescript(self, script):
         return _PgCur(self._cn.cursor()).executescript(script)
     def commit(self): self._cn.commit()
-    def close(self): self._cn.close()
+    def close(self):
+        try: self._p.putconn(self._cn)
+        except Exception: pass
     def __enter__(self): return self
     def __exit__(self, exc_type, exc, tb):
         if exc_type: self._cn.rollback()
         else: self._cn.commit()
-        self._cn.close()
+        self.close()
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
@@ -77,7 +93,10 @@ def conn():
     c.row_factory = sqlite3.Row
     return c
 
+_INIT_DONE = False
 def init_db():
+    global _INIT_DONE
+    if _INIT_DONE: return
     with conn() as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS schools (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, cui TEXT, reg_com TEXT, auth_arr TEXT, address TEXT, phone TEXT, email TEXT, logo_path TEXT, active INTEGER DEFAULT 1, plan TEXT DEFAULT 'PRO', expires_at TEXT);
@@ -88,6 +107,7 @@ def init_db():
         if not c.execute("SELECT id FROM schools WHERE code='doma'").fetchone():
             c.execute("INSERT INTO schools (code,name,cui,reg_com,auth_arr,address,phone,email,logo_path,active,plan) VALUES (?,?,?,?,?,?,?,?,?,1,'OWNER')", ('doma','S.C. DOMA IMPORT-EXPORT S.R.L.','4607359','J38/868/1993','Seria AS nr. 10426 / 04.11.2024','Str. Ferdinand nr. 62, Ramnicu Valcea, Jud. Valcea','0350 407 582','domaimportexport2007@yahoo.com','logo_flota.png'))
     sync_existing_folders()
+    _INIT_DONE = True
 
 def ensure_exam_cols():
     with conn() as c:
