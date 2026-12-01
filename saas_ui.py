@@ -49,6 +49,11 @@ def render_students_and_exams_tab(school_id=1):
     sel_dir = u3.text_input("Director scoala", value=raw.get("director_name") or sch.get("director_name",""), key=f"ui_dr_{sid}")
     sel_sec = u4.text_input("Secretar scoala", value=raw.get("secretary_name") or sch.get("secretary_name",""), key=f"ui_sc_{sid}")
     if u5.button("Aplica Update - Regenereaza Dosarul", use_container_width=True, key=f"up_ip_{sid}"):
+        with db.conn() as _cf:
+            _sf = dict(_cf.execute("SELECT * FROM students WHERE id=?", (sid,)).fetchone())
+        raw = json.loads(_sf.get("raw_json") or "{}")
+        for _fk in ("nume","prenume","cnp","categorie","nr_registru","data_contract","nr_unic_arr","serie_grupa","telefon","email","adresa"):
+            if _sf.get(_fk): raw["adresa_completa" if _fk=="adresa" else _fk] = _sf[_fk]
         _amap_p = {x["name"]: (x.get("car_plate") or "").strip() for x in staff if "prof" in (x.get("categories") or "").lower() or "apl" in (x.get("car_plate") or "").lower()}
         _amap_i = {x["name"]: (x.get("car_plate") or "").strip() for x in staff if "prof" not in (x.get("categories") or "").lower() or "aic" in (x.get("car_plate") or "").lower()}
         if sel_i != "Neselectat": raw["instructor_auto"] = sel_i; raw["instructor_atestat"] = _amap_i.get(sel_i, "")

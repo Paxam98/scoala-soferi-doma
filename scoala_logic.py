@@ -888,7 +888,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
 
     y = ty - 28
     c.setFont(bold_font, 10.5)
-    c.drawCentredString(w / 2, y, "Domnule șef de serviciu,")
+    c.drawCentredString(w / 2, y, "Domnule şef de serviciu,")
 
     y -= 26
     draw_mixed(42, y, [
@@ -1690,7 +1690,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
 
     y = ty - 28
     c.setFont(bold_font, 10.5)
-    c.drawCentredString(w / 2, y, "Domnule șef de serviciu,")
+    c.drawCentredString(w / 2, y, "Domnule şef de serviciu,")
 
     y -= 26
     draw_mixed(42, y, [
@@ -2492,7 +2492,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
 
     y = ty - 28
     c.setFont(bold_font, 10.5)
-    c.drawCentredString(w / 2, y, "Domnule șef de serviciu,")
+    c.drawCentredString(w / 2, y, "Domnule şef de serviciu,")
 
     y -= 26
     draw_mixed(42, y, [
@@ -3293,7 +3293,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
 
     y = ty - 28
     c.setFont(bold_font, 10.5)
-    c.drawCentredString(w / 2, y, "Domnule șef de serviciu,")
+    c.drawCentredString(w / 2, y, "Domnule şef de serviciu,")
 
     y -= 26
     draw_mixed(42, y, [

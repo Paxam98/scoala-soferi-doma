@@ -25,7 +25,9 @@ def _rep_pairs(sch, vals=None):
     if dirc:
         out.extend([(r"Director\s*:\s*\.{4,}", f"Director: {dirc}"), (r"reprezentat[aÄ]\s+prin\s*\.{4,}", f"reprezentatÄ prin {dirc}")])
     if secr: out.append((r"Secretar\s*:\s*\.{4,}", f"Secretar: {secr}"))
-    if int(sch.get("id", 1)) == 1: return out
+    if int(sch.get("id", 1)) == 1:
+        out.extend([(r"S\.?C\.?\s*DOMA\s+IMPORT[\s\-]*EXPORT\s+S\.?R\.?L\.?", "S.C. DOMA IMPORT-EXPORT S.R.L."), (r"4607359", "4607359"), (r"J38/868/1993", "J38/868/1993"), (r"seria\s+AS,?\s*nr\.?\s*10426", "seria AS, nr. 10426"), (r"04\.11\.2024", "04.11.2024"), (r"MATEI\s+GHEORGHE", "MATEI GHEORGHE")])
+        return out
     out.append((r"MATEI\s+GHEORGHE", dirc.upper() if dirc else "............................"))
     nm = (sch.get("name") or "ÈCOALA DE ÈOFERI").strip()
     cui = (sch.get("cui") or "................").strip()
@@ -70,12 +72,28 @@ def brand_docx(docx_bytes, sch, vals=None):
     if not pairs: return docx_bytes
     doc = Document(io.BytesIO(docx_bytes))
     def _rp(p):
-        new_t = _apply_re(p.text, pairs)
-        if new_t != p.text:
-            if p.runs:
-                p.runs[0].text = new_t
-                for r in p.runs[1:]: r.text = ""
-            else: p.text = new_t
+        orig = p.text
+        new_t = _apply_re(orig, pairs)
+        if new_t != orig:
+            bold_vals = [rep for _, rep in pairs if rep and len(rep) >= 3 and rep in new_t]
+            parts = [new_t]
+            for bv in sorted(set(bold_vals), key=len, reverse=True):
+                nxt = []
+                for seg in parts:
+                    if seg in bold_vals: nxt.append(seg); continue
+                    sp = seg.split(bv)
+                    for k, chunk in enumerate(sp):
+                        if chunk: nxt.append(chunk)
+                        if k < len(sp) - 1: nxt.append(bv)
+                parts = nxt
+            fn = p.runs[0].font.name if p.runs else "Times New Roman"
+            fs = p.runs[0].font.size if p.runs else None
+            for r in p.runs: r.text = ""
+            for seg in parts:
+                nr = p.add_run(seg)
+                if fn: nr.font.name = fn
+                if fs: nr.font.size = fs
+                if seg in bold_vals: nr.bold = True
     for p in doc.paragraphs: _rp(p)
     for t in doc.tables:
         for row in t.rows:
