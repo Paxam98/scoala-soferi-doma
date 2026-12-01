@@ -149,7 +149,7 @@ def extract_orar_data(api_key: str, files: list, student_nume: str = "") -> dict
 def _replace_in_paragraph(p, mapping: dict) -> None:
     if "{{" not in p.text:
         return
-    parts = re.split(r"(\{\{[}]+\}\})", p.text)
+    parts = re.split(r"(\{\{[^}]+\}\})", p.text)
     for r in p.runs:
         r.text = ""
     for idx_pt, pt in enumerate(parts):
@@ -414,7 +414,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     or_s = json.loads(values.get("orar_saptamanal_json", "") or "{}") if values.get("orar_saptamanal_json") else {}
     dk = ("leg", "prev", "prim", "ctrl")
     for zi_n in ("Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata", "Duminica"):
-        cx = 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("t","ț").replace("a","ă"), {})
+        cx = 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("Marti","Marți").replace("Sambata","Sâmbătă").replace("Duminica","Duminică"), {})
         for ci, cw in enumerate(ocols):
             c.rect(cx, oy - 17, cw, 17)
             if ci == 0: c.setFont(font, 7); c.drawString(cx + 4, oy - 11.5, zi_n)
@@ -1162,10 +1162,19 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
         out_dir = base_s / target_folder
-        if (out_dir / "date_elev.json").exists():
-            saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        saved = {}
+        if (out_dir / "date_elev.json").exists(): saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        elif "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc:
+                _sr = _cc.execute("SELECT raw_json FROM students WHERE id=? AND school_id=?", (_stid, _sid_c)).fetchone()
+                if _sr and _sr["raw_json"]: saved = json.loads(_sr["raw_json"])
+        if saved:
             saved.update({k: v for k, v in values.items() if v})
             values = saved
+        if "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc: _cc.execute("UPDATE students SET nr_registru=?, data_contract=?, nr_unic_arr=?, serie_grupa=?, raw_json=? WHERE id=? AND school_id=?", (values.get("nr_registru",""), values.get("data_contract",""), values.get("nr_unic_arr",""), values.get("serie_grupa",""), json.dumps({k:v for k,v in values.items() if not isinstance(v,dict)}, ensure_ascii=False), _stid, _sid_c))
     else:
         parts_n = [values.get("nume","").strip(), values.get("prenume","").strip(), values.get("cnp","").strip()]; safe_name = re.sub(r"[A-Za-z0-9_-]+", "_", "_".join([x for x in parts_n if x])).strip("_") or "Elev"
         out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / safe_name
@@ -1203,7 +1212,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     or_s = json.loads(values.get("orar_saptamanal_json", "") or "{}") if values.get("orar_saptamanal_json") else {}
     dk = ("leg", "prev", "prim", "ctrl")
     for zi_n in ("Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata", "Duminica"):
-        cx = ox + 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("t","ț").replace("a","ă"), {})
+        cx = ox + 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("Marti","Marți").replace("Sambata","Sâmbătă").replace("Duminica","Duminică"), {})
         for ci, cw in enumerate(ocols):
             c.rect(cx, oy - 17, cw, 17)
             if ci == 0: c.setFont(font, 7); c.drawString(cx + 4, oy - 11.5, zi_n)
@@ -1951,10 +1960,19 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
         out_dir = base_s / target_folder
-        if (out_dir / "date_elev.json").exists():
-            saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        saved = {}
+        if (out_dir / "date_elev.json").exists(): saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        elif "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc:
+                _sr = _cc.execute("SELECT raw_json FROM students WHERE id=? AND school_id=?", (_stid, _sid_c)).fetchone()
+                if _sr and _sr["raw_json"]: saved = json.loads(_sr["raw_json"])
+        if saved:
             saved.update({k: v for k, v in values.items() if v})
             values = saved
+        if "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc: _cc.execute("UPDATE students SET nr_registru=?, data_contract=?, nr_unic_arr=?, serie_grupa=?, raw_json=? WHERE id=? AND school_id=?", (values.get("nr_registru",""), values.get("data_contract",""), values.get("nr_unic_arr",""), values.get("serie_grupa",""), json.dumps({k:v for k,v in values.items() if not isinstance(v,dict)}, ensure_ascii=False), _stid, _sid_c))
     else:
         parts_n = [values.get("nume","").strip(), values.get("prenume","").strip(), values.get("cnp","").strip()]; safe_name = re.sub(r"[A-Za-z0-9_-]+", "_", "_".join([x for x in parts_n if x])).strip("_") or "Elev"
         out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / safe_name
@@ -1975,7 +1993,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     or_s = json.loads(values.get("orar_saptamanal_json", "") or "{}") if values.get("orar_saptamanal_json") else {}
     dk = ("leg", "prev", "prim", "ctrl")
     for zi_n in ("Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata", "Duminica"):
-        cx = 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("t","ț").replace("a","ă"), {})
+        cx = 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("Marti","Marți").replace("Sambata","Sâmbătă").replace("Duminica","Duminică"), {})
         for ci, cw in enumerate(ocols):
             c.rect(cx, oy - 17, cw, 17)
             if ci == 0: c.setFont(font, 7); c.drawString(cx + 4, oy - 11.5, zi_n)
@@ -2740,10 +2758,19 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
         out_dir = base_s / target_folder
-        if (out_dir / "date_elev.json").exists():
-            saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        saved = {}
+        if (out_dir / "date_elev.json").exists(): saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        elif "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc:
+                _sr = _cc.execute("SELECT raw_json FROM students WHERE id=? AND school_id=?", (_stid, _sid_c)).fetchone()
+                if _sr and _sr["raw_json"]: saved = json.loads(_sr["raw_json"])
+        if saved:
             saved.update({k: v for k, v in values.items() if v})
             values = saved
+        if "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc: _cc.execute("UPDATE students SET nr_registru=?, data_contract=?, nr_unic_arr=?, serie_grupa=?, raw_json=? WHERE id=? AND school_id=?", (values.get("nr_registru",""), values.get("data_contract",""), values.get("nr_unic_arr",""), values.get("serie_grupa",""), json.dumps({k:v for k,v in values.items() if not isinstance(v,dict)}, ensure_ascii=False), _stid, _sid_c))
     else:
         parts_n = [values.get("nume","").strip(), values.get("prenume","").strip(), values.get("cnp","").strip()]; safe_name = re.sub(r"[A-Za-z0-9_-]+", "_", "_".join([x for x in parts_n if x])).strip("_") or "Elev"
         out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / safe_name
@@ -2780,7 +2807,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     or_s = json.loads(values.get("orar_saptamanal_json", "") or "{}") if values.get("orar_saptamanal_json") else {}
     dk = ("leg", "prev", "prim", "ctrl")
     for zi_n in ("Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata", "Duminica"):
-        cx = ox + 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("t","ț").replace("a","ă"), {})
+        cx = ox + 18; zd = or_s.get(zi_n) or or_s.get(zi_n.replace("Marti","Marți").replace("Sambata","Sâmbătă").replace("Duminica","Duminică"), {})
         for ci, cw in enumerate(ocols):
             c.rect(cx, oy - 17, cw, 17)
             if ci == 0: c.setFont(font, 7); c.drawString(cx + 4, oy - 11.5, zi_n)
@@ -3528,10 +3555,19 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
         sid_w = str(values.get("_school_id", 1))
         base_s = (Path.home() / "Desktop" / "Dosare_Elevi") if sid_w == "1" else (Path.home() / "Desktop" / "Dosare_Elevi" / f"scoala_{sid_w}")
         out_dir = base_s / target_folder
-        if (out_dir / "date_elev.json").exists():
-            saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        saved = {}
+        if (out_dir / "date_elev.json").exists(): saved = json.loads((out_dir / "date_elev.json").read_text(encoding="utf-8"))
+        elif "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc:
+                _sr = _cc.execute("SELECT raw_json FROM students WHERE id=? AND school_id=?", (_stid, _sid_c)).fetchone()
+                if _sr and _sr["raw_json"]: saved = json.loads(_sr["raw_json"])
+        if saved:
             saved.update({k: v for k, v in values.items() if v})
             values = saved
+        if "_stu_id_" in str(target_folder):
+            _stid = int(str(target_folder).split("_stu_id_").pop(1))
+            with _sdbc.conn() as _cc: _cc.execute("UPDATE students SET nr_registru=?, data_contract=?, nr_unic_arr=?, serie_grupa=?, raw_json=? WHERE id=? AND school_id=?", (values.get("nr_registru",""), values.get("data_contract",""), values.get("nr_unic_arr",""), values.get("serie_grupa",""), json.dumps({k:v for k,v in values.items() if not isinstance(v,dict)}, ensure_ascii=False), _stid, _sid_c))
     else:
         parts_n = [values.get("nume","").strip(), values.get("prenume","").strip(), values.get("cnp","").strip()]; safe_name = re.sub(r"[A-Za-z0-9_-]+", "_", "_".join([x for x in parts_n if x])).strip("_") or "Elev"
         out_dir = Path.home() / "Desktop" / "Dosare_Elevi" / safe_name

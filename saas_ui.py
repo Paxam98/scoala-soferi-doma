@@ -17,66 +17,12 @@ def render_ai_student_assistant(school_id=1):
 
 def render_students_and_exams_tab(school_id=1):
     db.init_db(); db.ensure_exam_cols(); sch = db.get_school(school_id)
-    render_ai_student_assistant(school_id); st.divider()
-    st.subheader("Evidenta Cursanti, Examene, Editare / Stergere - Update Final Documente")
+    st.subheader("Programari Examene, Ore Practica, Editare / Stergere & Acte Dosar")
     with db.conn() as c:
         rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
-        staff = [dict(i) for i in c.execute("SELECT id, name, categories FROM instructors WHERE school_id=? AND active=1", (school_id,)).fetchall()]
+        staff = [dict(i) for i in c.execute("SELECT id, name, categories, car_plate FROM instructors WHERE school_id=? AND active=1", (school_id,)).fetchall()]
     if not rows:
         st.info("Nu exista inca cursanti inregistrati in contul acestei scoli."); return
-    st.subheader("Cautare Rapida Cursanti - Fisa Completa Date")
-    q_fast = st.text_input("Scrie nume, prenume, CNP, grupa sau nr. registru pentru afisare instantanee:", placeholder="Ex: Popescu, Ion, 509, 74...", key="fast_search_stu").strip().lower()
-    filt_rows = [r for r in rows if not q_fast or q_fast in f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('serie_grupa','')} {r.get('nr_registru','')} {r.get('nr_unic_arr','')} {r.get('telefon','')} {r.get('email','')}".lower()]
-    st.caption(f"Cursanti gasiti: {len(filt_rows)} din {len(rows)}")
-    if filt_rows:
-        st.dataframe([{"Nr.Reg": r.get("nr_registru",""), "Nr.ARR": r.get("nr_unic_arr",""), "Grupa": r.get("serie_grupa",""), "Data Contract": r.get("data_contract",""), "Nume": r.get("nume",""), "Prenume": r.get("prenume",""), "CNP": r.get("cnp",""), "Cat.": r.get("categorie",""), "Telefon": r.get("telefon",""), "E-mail": r.get("email",""), "Adresa": r.get("adresa",""), "Teorie": f"{r.get('data_examen_teorie') or '-'} ({r.get('rezultat_teorie') or '-'})", "Practic": f"{r.get('data_examen_practic') or '-'} ({r.get('rezultat_practic') or '-'})"} for r in filt_rows], use_container_width=True, hide_index=True)
-        if q_fast:
-            for rf in filt_rows[:10]:
-                rw = json.loads(rf.get("raw_json") or "{}")
-                with st.expander(f"Fisa completa: {rf.get('nume','')} {rf.get('prenume','')} - Cat. {rf.get('categorie','-')} - Grupa {rf.get('serie_grupa') or rw.get('serie_grupa') or '-'}", expanded=True):
-                    fc1, fc2, fc3 = st.columns(3)
-                    fc1.markdown(f"""**Nume si prenume:** {rf.get('nume','')} {rf.get('prenume','')}
-
-**CNP:** `{rf.get('cnp','-')}`
-
-**Act identitate:** {rw.get('tip_act','CI')} {rw.get('ci_serie','')} {rw.get('ci_nr','')}
-
-**Eliberat de / la:** {rw.get('ci_eliberat_de','-')} / {rw.get('ci_data_eliberare','-')}
-
-**Valabil pana la:** {rw.get('ci_data_expirare','-')}
-
-**Data / Loc nastere:** {rw.get('data_nasterii','-')} / {rw.get('loc_nasterii','-')}
-
-**Parinti:** Tata {rw.get('prenume_tata','-')} / Mama {rw.get('prenume_mama','-')}""")
-                    fc2.markdown(f"""**Nr. registru scoala:** {rf.get('nr_registru','-')}
-
-**Nr. unic ARR:** {rf.get('nr_unic_arr') or rw.get('nr_unic_arr') or '-'}
-
-**Serie / Grupa:** {rf.get('serie_grupa') or rw.get('serie_grupa') or '-'}
-
-**Data contract:** {rf.get('data_contract','-')}
-
-**Categoria:** {rf.get('categorie','-')}
-
-**Pret curs:** {rw.get('pret_curs','-')}
-
-**Instructor auto:** {rw.get('instructor_auto','-')}
-
-**Profesor legislatie:** {rw.get('profesor_legislatie','-')}""")
-                    fc3.markdown(f"""**Adresa completa:** {rf.get('adresa') or rw.get('adresa_completa') or '-'}
-
-**Telefon:** {rf.get('telefon','-')}
-
-**E-mail:** {rf.get('email','-')}
-
-**Permis actual:** {rw.get('permis_serie_nr','-')} (Cat: {rw.get('permis_categorii','-')})
-
-**Examen Teorie:** {rf.get('data_examen_teorie') or 'Neprogramat'} ({rf.get('rezultat_teorie','-')})
-
-**Examen Practic:** {rf.get('data_examen_practic') or 'Neprogramat'} ({rf.get('rezultat_practic','-')})
-
-**Ore practica / Stadiu:** {rf.get('ore_practica_efectuate',0)} ore ({rf.get('status','Activ')})""")
-    st.divider()
     opts = {f"{r['nume']} {r['prenume']} - Cat: {r['categorie']} - Nr. reg: {r['nr_registru']} - CNP: {r['cnp']}": r["id"] for r in rows}
     sid = opts[st.selectbox("Selecteaza cursantul:", list(opts.keys()))]
     with db.conn() as c:
@@ -103,8 +49,9 @@ def render_students_and_exams_tab(school_id=1):
     sel_dir = u3.text_input("Director scoala", value=raw.get("director_name") or sch.get("director_name",""), key=f"ui_dr_{sid}")
     sel_sec = u4.text_input("Secretar scoala", value=raw.get("secretary_name") or sch.get("secretary_name",""), key=f"ui_sc_{sid}")
     if u5.button("Aplica Update - Regenereaza Dosarul", use_container_width=True, key=f"up_ip_{sid}"):
-        if sel_i != "Neselectat": raw["instructor_auto"] = sel_i
-        if sel_p != "Neselectat": raw["profesor_legislatie"] = sel_p
+        _amap = {x["name"]: (x.get("car_plate") or "").strip() for x in staff}
+        if sel_i != "Neselectat": raw["instructor_auto"] = sel_i; raw["instructor_atestat"] = _amap.get(sel_i, "")
+        if sel_p != "Neselectat": raw["profesor_legislatie"] = sel_p; raw["profesor_atestat"] = _amap.get(sel_p, "")
         raw["director_name"] = sel_dir.strip(); raw["secretary_name"] = sel_sec.strip()
         raw["_school_id"] = school_id; raw["_school_dict"] = sch
         with db.conn() as c: c.execute("UPDATE students SET raw_json=? WHERE id=?", (json.dumps(raw, ensure_ascii=False), sid))
@@ -302,4 +249,65 @@ def render_support_ai_chat(sch):
         except Exception as te: ans="Eroare sistem: "+str(te)
         with db.conn() as c: c.execute("UPDATE support_tickets SET ai_reply=? WHERE id=?",(ans,tid));c.commit()
         st.rerun()
+    st.divider()
+
+def render_students_search_ai_tab(school_id=1):
+    db.init_db(); db.ensure_exam_cols()
+    render_ai_student_assistant(school_id); st.divider()
+    with db.conn() as c:
+        rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
+    if not rows:
+        st.info("Nu exista inca cursanti inregistrati in contul acestei scoli."); return
+    st.subheader("Cautare Rapida Cursanti - Fisa Completa Date")
+    q_fast = st.text_input("Scrie nume, prenume, CNP, grupa sau nr. registru pentru afisare instantanee:", placeholder="Ex: Popescu, Ion, 509, 74...", key="fast_search_stu").strip().lower()
+    filt_rows = [r for r in rows if not q_fast or q_fast in f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('serie_grupa','')} {r.get('nr_registru','')} {r.get('nr_unic_arr','')} {r.get('telefon','')} {r.get('email','')}".lower()]
+    st.caption(f"Cursanti gasiti: {len(filt_rows)} din {len(rows)}")
+    if filt_rows:
+        st.dataframe([{"Nr.Reg": r.get("nr_registru",""), "Nr.ARR": r.get("nr_unic_arr",""), "Grupa": r.get("serie_grupa",""), "Data Contract": r.get("data_contract",""), "Nume": r.get("nume",""), "Prenume": r.get("prenume",""), "CNP": r.get("cnp",""), "Cat.": r.get("categorie",""), "Telefon": r.get("telefon",""), "E-mail": r.get("email",""), "Adresa": r.get("adresa",""), "Teorie": f"{r.get('data_examen_teorie') or '-'} ({r.get('rezultat_teorie') or '-'})", "Practic": f"{r.get('data_examen_practic') or '-'} ({r.get('rezultat_practic') or '-'})"} for r in filt_rows], use_container_width=True, hide_index=True)
+        if q_fast:
+            for rf in filt_rows[:10]:
+                rw = json.loads(rf.get("raw_json") or "{}")
+                with st.expander(f"Fisa completa: {rf.get('nume','')} {rf.get('prenume','')} - Cat. {rf.get('categorie','-')} - Grupa {rf.get('serie_grupa') or rw.get('serie_grupa') or '-'}", expanded=True):
+                    fc1, fc2, fc3 = st.columns(3)
+                    fc1.markdown(f"""**Nume si prenume:** {rf.get('nume','')} {rf.get('prenume','')}
+
+**CNP:** `{rf.get('cnp','-')}`
+
+**Act identitate:** {rw.get('tip_act','CI')} {rw.get('ci_serie','')} {rw.get('ci_nr','')}
+
+**Eliberat de / la:** {rw.get('ci_eliberat_de','-')} / {rw.get('ci_data_eliberare','-')}
+
+**Valabil pana la:** {rw.get('ci_data_expirare','-')}
+
+**Data / Loc nastere:** {rw.get('data_nasterii','-')} / {rw.get('loc_nasterii','-')}
+
+**Parinti:** Tata {rw.get('prenume_tata','-')} / Mama {rw.get('prenume_mama','-')}""")
+                    fc2.markdown(f"""**Nr. registru scoala:** {rf.get('nr_registru','-')}
+
+**Nr. unic ARR:** {rf.get('nr_unic_arr') or rw.get('nr_unic_arr') or '-'}
+
+**Serie / Grupa:** {rf.get('serie_grupa') or rw.get('serie_grupa') or '-'}
+
+**Data contract:** {rf.get('data_contract','-')}
+
+**Categoria:** {rf.get('categorie','-')}
+
+**Pret curs:** {rw.get('pret_curs','-')}
+
+**Instructor auto:** {rw.get('instructor_auto','-')}
+
+**Profesor legislatie:** {rw.get('profesor_legislatie','-')}""")
+                    fc3.markdown(f"""**Adresa completa:** {rf.get('adresa') or rw.get('adresa_completa') or '-'}
+
+**Telefon:** {rf.get('telefon','-')}
+
+**E-mail:** {rf.get('email','-')}
+
+**Permis actual:** {rw.get('permis_serie_nr','-')} (Cat: {rw.get('permis_categorii','-')})
+
+**Examen Teorie:** {rf.get('data_examen_teorie') or 'Neprogramat'} ({rf.get('rezultat_teorie','-')})
+
+**Examen Practic:** {rf.get('data_examen_practic') or 'Neprogramat'} ({rf.get('rezultat_practic','-')})
+
+**Ore practica / Stadiu:** {rf.get('ore_practica_efectuate',0)} ore ({rf.get('status','Activ')})""")
     st.divider()

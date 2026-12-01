@@ -11,7 +11,6 @@ st.set_page_config(page_title="DigitalPax - Platforma Scoli de Soferi", page_ico
 st.markdown("<style>[data-stale=true],.stale-element,[data-testid=stAppViewContainer],[data-testid=stMain]{opacity:1!important;filter:none!important;transition:none!important;pointer-events:auto!important}[data-testid=stStatusWidget]{display:none!important}</style>",unsafe_allow_html=True)
 
 import importlib, _auth, _ui_theme, saas_db as _sdb
-importlib.reload(_auth); importlib.reload(_ui_theme)
 if not st.session_state.get("logged_in"):
     _ui_theme.apply_doma_theme(st, None)
     if not _auth.check_login(st):
@@ -68,11 +67,12 @@ def main() -> None:
     import saas_db, saas_ui
     saas_ui.render_top_notifications(_sid)
     _act_tab = st.session_state.get("act_tab", 1)
-    _nc1, _nc2, _nc3, _nc4 = st.columns(4)
-    if _nc1.button("1. INSCRIERE CURSANT (6 ACTE)", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()
-    if _nc2.button("2. UPDATE CAIET CURSANT", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2; st.rerun()
-    if _nc3.button("3. CURSANTI, EXAMENE - AI", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3; st.rerun()
-    if _nc4.button("4. DETALII SCOALA & PERSONAL", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
+    _nc1, _nc2, _nc3, _nc4, _nc5 = st.columns(5)
+    if _nc1.button("1. INSCRIERE CURSANT", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()
+    if _nc2.button("2. UPDATE CAIET", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2; st.rerun()
+    if _nc3.button("3. EXAMENE & EVIDENTA", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3; st.rerun()
+    if _nc4.button("4. SCOALA & ANGAJATI", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
+    if _nc5.button("5. CURSANTI & AI", use_container_width=True, type="primary" if _act_tab==5 else "secondary", key="nav_t5"): st.session_state["act_tab"]=5; st.rerun()
     st.divider()
 
     if _act_tab == 1:
@@ -105,7 +105,7 @@ def main() -> None:
                 for okm in ok_n: st.info(f"Reverificare AI: {okm}")
                 if iss: st.warning("ATENTIE REVERIFICARE DATE AI:\n- " + "\n- ".join(iss))
 
-        r1, r2, r3, r4 = st.columns(4)
+        r1, r2, r3, r4 = st.columns(5)
         r1.text_input("Nr. registru / contract (ex. 74)", key="nr_registru")
         r2.text_input("Data contract (ZZ.LL.AAAA)", key="data_contract")
         r3.text_input("Nr. unic registru ARR", key="nr_unic_arr")
@@ -174,7 +174,7 @@ def main() -> None:
                     st.rerun()
                     st.success(f"Orar extras! Grupa: {od.get('grupa','-')} | Cod ARR:. {od.get('cod_unic_arr','-')}")
 
-        c1b, c2b, c3b, c4b = st.columns(4)
+        c1b, c2b, c3b, c4b = st.columns(5)
         c1b.text_input("Nr. registru scoala (ex. 74)", key="nr_reg_2", )
         c2b.text_input("Data contract (ZZ.LL.AAAA)", key="data_c_2", )
         c3b.text_input("Nr. unic ARR", key="nr_arr_2", )
@@ -189,7 +189,7 @@ def main() -> None:
                 zc[1 + idx * 2].text_input("de", key=f"or_{zi}_{d}_de", label_visibility="collapsed", placeholder="de la ora")
                 zc[2 + idx * 2].text_input("la", key=f"or_{zi}_{d}_la", label_visibility="collapsed", placeholder="la ora")
         st.markdown("**Ore si Date pe Disciplina in Caiet (ex. 05.11.2026=4 - un rand pe zi)**")
-        oc1, oc2, oc3, oc4 = st.columns(4)
+        oc1, oc2, oc3, oc4 = st.columns(5)
         oc1.text_area("Legislatie rutiera", key="man_leg", height=110)
         oc2.text_area("Conducere preventiva", key="man_prev", height=110)
         oc3.text_area("Prim ajutor", key="man_prim", height=110)
@@ -208,6 +208,8 @@ def main() -> None:
         saas_ui.render_students_and_exams_tab(_sid)
     elif _act_tab == 4:
         saas_ui.render_school_and_saas_tab(_sid, st.session_state.get("is_superadmin", False))
+    elif _act_tab == 5:
+        saas_ui.render_students_search_ai_tab(_sid)
 
 if __name__ == "__main__":
     main()
