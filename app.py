@@ -136,7 +136,7 @@ def main() -> None:
         import saas_db as _db2
         with _db2.conn() as _c2:
             _srows = [dict(r) for r in _c2.execute("SELECT id, nume, prenume, nr_registru, folder_path FROM students WHERE school_id=? ORDER BY id DESC", (_sid,)).fetchall()]
-        _fmap = {f"{r[chr(39)+"nume"+chr(39)]} {r[chr(39)+"prenume"+chr(39)]} (Nr. reg: {r[chr(39)+"nr_registru"+chr(39)]})": f"_stu_id_{r[chr(39)+"id"+chr(39)]}" for r in _srows}
+        _fmap = {f"{r['nume']} {r['prenume']} (Nr. reg: {r['nr_registru']})": f"_stu_id_{r['id']}" for r in _srows}
         _sel_lbl2 = st.selectbox("Selecteaza elevul scolii tale pentru Caietul actualizat:", list(_fmap.keys()) if _fmap else ["Niciun elev inregistrat inca"])
         sel_folder = _fmap.get(_sel_lbl2, "")
         f_orar = st.file_uploader("Incarca Orarul grupei si/cau Componenta grupei ARR (Poze, PDF sau Word .docx)", type=["pdf", "docx", "jpg", "jpeg", "png", "webp"], accept_multiple_files=True, key=f"u_or_{st.session_state.get('up_v',0)}")
