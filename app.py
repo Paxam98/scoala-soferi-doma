@@ -18,7 +18,7 @@ if not st.session_state.get("logged_in"):
     st.rerun()
 _sdb.ensure_saas_cols()
 _sid = st.session_state.get("school_id", 1)
-_sch = _sdb.get_school(_sid)
+_sch = st.session_state.get("_sch_cache") or _sdb.get_school(_sid); st.session_state["_sch_cache"] = _sch
 st.session_state["is_superadmin"] = (str(_sch.get("username","")).strip().lower() == "digitalpax")
 _ui_theme.apply_doma_theme(st, _sch)
 if st.session_state.get("is_superadmin"):
@@ -65,7 +65,8 @@ def main() -> None:
             st.rerun()
     st.title(f"Generator Dosare - {_sch.get('name','S.C. DOMA IMPORT-EXPORT S.R.L.')}")
     import saas_db, saas_ui
-    saas_ui.render_top_notifications(_sid)
+    if "_top_alerts" not in st.session_state: st.session_state["_top_alerts"] = saas_db.get_upcoming_exams(_sid)
+    if st.session_state["_top_alerts"]: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(st.session_state["_top_alerts"]))
     _act_tab = st.session_state.get("act_tab", 1)
     _nc1, _nc2, _nc3, _nc4, _nc5 = st.columns(5)
     if _nc1.button("1. INSCRIERE CURSANT", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()

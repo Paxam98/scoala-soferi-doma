@@ -39,7 +39,7 @@ def render_students_and_exams_tab(school_id=1):
     st_curs = o2.selectbox("Stadiu cursant", ["Activ","Finalizat","Suspendat"], index=["Activ","Finalizat","Suspendat"].index(s.get("status") if s.get("status") in ("Activ","Finalizat","Suspendat") else "Activ"), key=f"sc_{sid}")
     if st.button("Salveaza Examenele si Progresul", type="primary", key=f"sv_{sid}"):
         with db.conn() as c: c.execute("UPDATE students SET data_examen_teorie=?, rezultat_teorie=?, data_examen_practic=?, rezultat_practic=?, ore_practica_efectuate=?, status=? WHERE id=?", (dt_teo.strip(), rz_teo, dt_pra.strip(), rz_pra, int(ore_ef), st_curs, sid))
-        st.success("Salvat!"); st.rerun()
+        st.session_state.pop("_sch_cache", None); st.success("Salvat!"); st.rerun()
     st.markdown("**Update Final Scolarizare (Instructor Auto - Profesor Legislatie - Regenerare Dosar ZIP):**")
     u1, u2, u3, u4, u5 = st.columns([1.1, 1.1, 1, 1, 1.2])
     inst_list = ["Neselectat"] + [x["name"] for x in staff if "prof" not in (x.get("categories") or "").lower()]
@@ -127,9 +127,9 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
                         with db.conn() as c: c.execute("UPDATE support_tickets SET status='Rezolvat' WHERE school_id=?", (csid,))
                         st.rerun()
         else: st.info("Niciun tichet de suport inregistrat momentan.")
-    else:
-        render_support_ai_chat(sch)
-    st.subheader("Setari Scoala Mea (Logo - Date Firma pe Documente)""")
+    else: pass
+        
+    st.subheader("Setari Scoala Mea (Logo - Date Firma pe Documente)")
     c1, c2, c3 = st.columns(3)
     nm = c1.text_input("Denumire firma", value=sch.get("name",""), key="my_nm"); cu = c2.text_input("CUI", value=sch.get("cui",""), key="my_cu"); ar = c3.text_input("Autorizatie ARR", value=sch.get("auth_arr",""), key="my_ar")
     c4, c5, c6, c7 = st.columns(4)
@@ -252,8 +252,11 @@ def render_support_ai_chat(sch):
     st.divider()
 
 def render_students_search_ai_tab(school_id=1):
-    db.init_db(); db.ensure_exam_cols()
-    render_ai_student_assistant(school_id); st.divider()
+    db.init_db(); db.ensure_exam_cols(); sch = db.get_school(school_id)
+    render_ai_student_assistant(school_id)
+    with st.expander("Chat AI DigitalPax - Suport Tehnic / WhatsApp", expanded=False):
+        render_support_ai_chat(sch)
+    st.divider()
     with db.conn() as c:
         rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
     if not rows:

@@ -1,3 +1,7 @@
+class _PgConn:
+    def __init__(self, url):
+        import psycopg2
+        self._cn = psycopg2.connect(url, sslmode="require", connect_timeout=4)
 import os, sqlite3, json, re
 from datetime import datetime
 from pathlib import Path
@@ -81,7 +85,7 @@ class _PgConn:
     def __exit__(self, exc_type, exc, tb):
         if exc_type: self._cn.rollback()
         else: self._cn.commit()
-        self.close()
+        self._cn.close()
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
