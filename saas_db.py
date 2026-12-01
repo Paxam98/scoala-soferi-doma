@@ -109,7 +109,11 @@ def init_db():
     sync_existing_folders()
     _INIT_DONE = True
 
+_EX_DONE = False
 def ensure_exam_cols():
+    global _EX_DONE
+    if _EX_DONE: return
+    _EX_DONE = True
     with conn() as c:
         cols = [r[1] for r in c.execute("PRAGMA table_info(students)").fetchall()]
         for col, dflt in [("data_examen_teorie","''"),("rezultat_teorie","'Programat'"),("data_examen_practic","''"),("rezultat_practic","'Programat'")]:
@@ -188,7 +192,11 @@ def get_upcoming_exams(school_id=1, days=4):
                 except ValueError: pass
     return alerts
 
+_SA_DONE = False
 def ensure_saas_cols():
+    global _SA_DONE
+    if _SA_DONE: return
+    _SA_DONE = True
     with conn() as c:
         c.execute("CREATE TABLE IF NOT EXISTS support_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, school_name TEXT, question TEXT, ai_reply TEXT, admin_reply TEXT DEFAULT '', status TEXT DEFAULT 'Nou', created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
     with conn() as c:

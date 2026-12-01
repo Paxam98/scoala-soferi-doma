@@ -176,15 +176,17 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         st.divider(); st.subheader("Panou Proprietar DigitalPax - Scoli Cliente SaaS")
         with db.conn() as c: sr = [dict(r) for r in c.execute("SELECT id, code, name, username, cui, auth_arr, address, phone, motto, plan, active FROM schools").fetchall()]
         st.table([{k: v for k, v in x.items() if k != "motto"} for x in sr])
-        sc1, sc2, sc3, sc4 = st.columns(4)
-        s_cd = sc1.text_input("Cod scoala", key="ns_cd"); s_nm = sc2.text_input("Denumire firma", key="ns_nm"); s_us = sc3.text_input("User login client", key="ns_us"); s_pw = sc4.text_input("Parola client", key="ns_pw")
-        sc5, sc6, sc7, sc8 = st.columns(4)
-        s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_mt = sc7.text_input("Motto scoala", key="ns_mt"); s_lg = sc8.file_uploader("Logo client", type=["png","jpg","jpeg"], key="ns_lg")
-        sc9, sc10, sc11, sc12 = st.columns(4)
-        s_rc = sc9.text_input("Nr. Reg. Com. (J...)", key="ns_rc"); s_em = sc10.text_input("E-mail scoala", key="ns_em"); s_adt = sc11.text_input("Data aut. ARR", key="ns_adt"); s_cat = sc12.text_input("Categorii scoala", value="AM, A1, A2, A, B, BE, C, CE", key="ns_cat")
-        sc13, sc14, sc15, sc16 = st.columns(4)
-        s_ad = sc13.text_input("Adresa sediu", key="ns_ad"); s_ph = sc14.text_input("Telefon client", key="ns_ph"); s_dir = sc15.text_input("Director", key="ns_dir"); s_sec = sc16.text_input("Secretar", key="ns_sec")
-        if st.button("Creeaza Cont Scoala Clienta", type="primary") and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
+        with st.form("frm_new_sch"):
+            sc1, sc2, sc3, sc4 = st.columns(4)
+            s_cd = sc1.text_input("Cod scoala", key="ns_cd"); s_nm = sc2.text_input("Denumire firma", key="ns_nm"); s_us = sc3.text_input("User login client", key="ns_us"); s_pw = sc4.text_input("Parola client", key="ns_pw")
+            sc5, sc6, sc7, sc8 = st.columns(4)
+            s_cu = sc5.text_input("CUI", key="ns_cu"); s_ar = sc6.text_input("Autorizatie ARR", key="ns_arr"); s_mt = sc7.text_input("Motto scoala", key="ns_mt"); s_lg = sc8.file_uploader("Logo client", type=["png","jpg","jpeg"], key="ns_lg")
+            sc9, sc10, sc11, sc12 = st.columns(4)
+            s_rc = sc9.text_input("Nr. Reg. Com. (J...)", key="ns_rc"); s_em = sc10.text_input("E-mail scoala", key="ns_em"); s_adt = sc11.text_input("Data aut. ARR", key="ns_adt"); s_cat = sc12.text_input("Categorii scoala", value="AM, A1, A2, A, B, BE, C, CE", key="ns_cat")
+            sc13, sc14, sc15, sc16 = st.columns(4)
+            s_ad = sc13.text_input("Adresa sediu", key="ns_ad"); s_ph = sc14.text_input("Telefon client", key="ns_ph"); s_dir = sc15.text_input("Director", key="ns_dir"); s_sec = sc16.text_input("Secretar", key="ns_sec")
+            _sub_ns = st.form_submit_button("Creeaza Cont Scoala Clienta", type="primary")
+        if _sub_ns and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
             lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
             with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
