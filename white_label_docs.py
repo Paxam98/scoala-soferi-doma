@@ -1,6 +1,17 @@
-import io, re, base64
+import io, re, base64, zipfile
 from pathlib import Path
 from docx import Document
+
+def _extract_judet(sch, vals=None):
+    vals = vals or {}; sch = sch or {}
+    if int(sch.get("id", 1)) == 1: return "VÂLCEA"
+    adr = (sch.get("address") or "").strip()
+    for pat in (r"jud\.\s*([A-Za-z -]+)", r"judetul\s+([A-Za-z -]+)", r"județul\s+([A-Za-z -]+)"):
+        m = re.search(pat, adr, flags=re.IGNORECASE)
+        if m: return m.group(1).strip().upper()
+    if "BUCURESTI" in adr.upper() or "BUCUREȘTI" in adr.upper(): return "BUCUREȘTI"
+    j_el = (vals.get("judet") or "").strip().upper()
+    return j_el if j_el else "................"
 
 def _rep_pairs(sch, vals=None):
     vals = vals or {}; sch = sch or {}; out = []
@@ -11,26 +22,46 @@ def _rep_pairs(sch, vals=None):
     if inst:
         out.extend([(r"Instructor\s*:\s*\.{4,}", f"Instructor: {inst}"), (r"instructorul auto\s*\.{4,}", f"instructorul auto {inst}"), (r"INSTRUCTOR AUTO DE\s*\.{4,}", f"INSTRUCTOR AUTO DE {inst}")])
     if prof: out.extend([(r"Profesor\s*:\s*\.{4,}", f"Profesor: {prof}"), (r"PROFESOR DE\s*\.{4,}", f"PROFESOR DE {prof}")])
-    if dirc: out.append((r"Director\s*:\s*\.{4,}", f"Director: {dirc}"))
+    if dirc:
+        out.extend([(r"Director\s*:\s*\.{4,}", f"Director: {dirc}"), (r"reprezentat[aÄ]\s+prin\s*\.{4,}", f"reprezentatÄ prin {dirc}")])
     if secr: out.append((r"Secretar\s*:\s*\.{4,}", f"Secretar: {secr}"))
     if int(sch.get("id", 1)) == 1: return out
-    nm, cui, rc = (sch.get("name") or "").strip(), (sch.get("cui") or "").strip(), (sch.get("reg_com") or "").strip()
-    arr, adt, em = (sch.get("auth_arr") or "").strip(), (sch.get("arr_date") or "").strip(), (sch.get("email") or "").strip()
-    adr, tel, cats = (sch.get("address") or "").strip(), (sch.get("phone") or "").strip(), (sch.get("categories") or "").strip()
-    if nm: out.extend([(r"S\.?C\.?\s*DOMA\s+IMPORT[\s\-]*EXPORT\s+S\.?R\.?L\.?", nm), (r"DOMA\s+IMPORT[\s\-]*EXPORT", nm), (r"S\.?C\.?\s*DOMA", nm)])
-    if cui: out.append((r"4607359", cui))
-    if rc: out.append((r"J38/868/1993", rc))
-    if arr: out.extend([(r"seria\s+AS\s+nr\.?\s*10426(?:\s*/\s*04\.11\.2024)?", arr), (r"AS\s+10426", arr)])
-    if adt: out.append((r"04\.11\.2024", adt))
-    if em: out.append((r"domaimportexport2007@yahoo\.com", em))
-    if cats: out.append((r"AM,\s*A1,\s*A2,\s*A,\s*B,\s*BE,\s*C,\s*CE", cats))
-    if adr: out.extend([(r"(?:Ramnicu|Râmnicu)\s+V(?:a|â)lcea,?\s*Str\.?\s*Ferdinand\s+nr\.?\s*62(?:,?\s*Jud\.?\s*V(?:a|â)lcea)?", adr), (r"Str\.?\s*Ferdinand,?\s*nr\.?\s*62(?:,?\s*R(?:a|â)mnicu\s+V(?:a|â)lcea)?", adr)])
-    if tel: out.append((r"0350\s*407\s*582", tel))
+    nm = (sch.get("name") or "ÈCOALA DE ÈOFERI").strip()
+    cui = (sch.get("cui") or "................").strip()
+    rc = (sch.get("reg_com") or "................").strip()
+    arr = (sch.get("auth_arr") or "................").strip()
+    adt = (sch.get("arr_date") or "................").strip()
+    em = (sch.get("email") or "................").strip()
+    adr = (sch.get("address") or "................").strip()
+    tel = (sch.get("phone") or "................").strip()
+    cats = (sch.get("categories") or "AM, A1, A2, A, B, BE, C, CE").strip()
+    jud = _extract_judet(sch, vals)
+    out.extend([
+        (r"S\.?C\.?\s*DOMA\s+IMPORT[\s\-]*EXPORT\s+S\.?R\.?L\.?", nm),
+        (r"S\.?C\.?\s*DOMA\s+IMPORT[\s\-]*EXPORT", nm),
+        (r"DOMA\s+IMPORT[\s\-]*EXPORT", nm),
+        (r"S\.?C\.?\s*DOMA", nm),
+        (r"4607359", cui),
+        (r"J38/868/1993", rc),
+        (r"seria\s+AS,?\s*nr\.?\s*10426\s*emis[aÄ]\s+de\s+ARR,?\s*valabil[aÄ]\s+din\s+04\.11\.2024", f"{arr} emisÄ de ARR, valabilÄ din {adt}"),
+        (r"seria\s+AS,?\s*nr\.?\s*10426\s+valabil[aÄ]\s+din\s+04\.11\.2024", f"{arr} valabilÄ din {adt}"),
+        (r"seria\s+AS,?\s*nr\.?\s*10426\s*/\s*04\.11\.2024", f"{arr} / {adt}"),
+        (r"seria\s+AS,?\s*nr\.?\s*10426", arr),
+        (r"AS\s+10426", arr),
+        (r"04\.11\.2024", adt),
+        (r"domaimportexport2007@yahoo\.com", em),
+        (r"AM,\s*A1,\s*A2,\s*A,\s*B,\s*BE,\s*C,\s*CE", cats),
+        (r"Ramnicu\s+Valcea,?\s*Str\.?\s*Ferdinand\s+nr\.?\s*62,?\s*Jud\.?\s*Valcea", adr),
+        (r"RÃ¢mnicu\s+VÃ¢lcea,?\s*Str\.?\s*Ferdinand\s+nr\.?\s*62,?\s*Jud\.?\s*VÃ¢lcea", adr),
+        (r"Str\.?\s*Ferdinand,?\s*nr\.?\s*62,?\s*RÃ¢mnicu\s+VÃ¢lcea,?\s*Jud\.?\s*VÃ¢lcea", adr),
+        (r"Str\.?\s*Ferdinand,?\s*nr\.?\s*62", adr),
+        (r"0350\s*407\s*582", tel),
+        (r"Jude[tÈ]ului\s+V[ÃA]LCEA", f"JudeÈului {jud}"),
+        (r"jude[tÈ]ul\s+V[Ã¢a]lcea", f"judeÈul {jud.title()}"),
+    ])
     return out
-
 def _apply_re(txt, pairs):
-    for pat, rep in pairs:
-        txt = re.sub(pat, rep, txt, flags=re.IGNORECASE)
+    for pat, rep in pairs: txt = re.sub(pat, rep, txt, flags=re.IGNORECASE)
     return txt
 
 def brand_docx(docx_bytes, sch, vals=None):
@@ -41,10 +72,9 @@ def brand_docx(docx_bytes, sch, vals=None):
         new_t = _apply_re(p.text, pairs)
         if new_t != p.text:
             if p.runs:
-                p.runs[0].text = new_t
+                p.runs.text = new_t
                 for r in p.runs[1:]: r.text = ""
-            else:
-                p.text = new_t
+            else: p.text = new_t
     for p in doc.paragraphs: _rp(p)
     for t in doc.tables:
         for row in t.rows:
@@ -53,8 +83,17 @@ def brand_docx(docx_bytes, sch, vals=None):
     for sec in doc.sections:
         for p in sec.header.paragraphs: _rp(p)
         for p in sec.footer.paragraphs: _rp(p)
-    out = io.BytesIO(); doc.save(out); return out.getvalue()
-
+    out = io.BytesIO(); doc.save(out); raw = out.getvalue()
+    if int((sch or {}).get("id", 1)) != 1 and (sch or {}).get("logo_b64"):
+        logo_raw = base64.b64decode(sch["logo_b64"])
+        zin = zipfile.ZipFile(io.BytesIO(raw), "r")
+        zout_buf = io.BytesIO()
+        with zipfile.ZipFile(zout_buf, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                if item.filename.startswith("word/media/"): zout.writestr(item, logo_raw)
+                else: zout.writestr(item, zin.read(item.filename))
+        raw = zout_buf.getvalue()
+    return raw
 def get_logo_for_values(values, default_path):
     sch = values.get("_school_dict") or {}
     if not sch or int(sch.get("id", 1)) == 1: return default_path

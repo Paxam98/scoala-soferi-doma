@@ -1091,9 +1091,6 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     docs_to_create = [
         ("1_Contract_scolarizare.docx", SABLON_DIR / "1_Contract_scolarizare.docx"),
         ("2_Cerere_inscriere.docx", SABLON_DIR / "2_Cerere_inscriere.docx"),
-        ("4_Fisa_scolarizare.docx", SABLON_DIR / "4_Fisa_scolarizare.docx"),
-        ("5_Cerere_examinare_DRPCIV.docx", SABLON_DIR / "5_Cerere_examinare_DRPCIV.docx"),
-        ("6_Declaratie_domiciliu_GDPR.docx", SABLON_DIR / "6_Declaratie_domiciliu_GDPR.docx"),
     ]
 
     zip_buf = io.BytesIO()
@@ -1852,9 +1849,6 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     docs_to_create = [
         ("1_Contract_scolarizare.docx", SABLON_DIR / "1_Contract_scolarizare.docx"),
         ("2_Cerere_inscriere.docx", SABLON_DIR / "2_Cerere_inscriere.docx"),
-        ("4_Fisa_scolarizare.docx", SABLON_DIR / "4_Fisa_scolarizare.docx"),
-        ("5_Cerere_examinare_DRPCIV.docx", SABLON_DIR / "5_Cerere_examinare_DRPCIV.docx"),
-        ("6_Declaratie_domiciliu_GDPR.docx", SABLON_DIR / "6_Declaratie_domiciliu_GDPR.docx"),
     ]
 
     zip_buf = io.BytesIO()
@@ -2613,9 +2607,6 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     docs_to_create = [
         ("1_Contract_scolarizare.docx", SABLON_DIR / "1_Contract_scolarizare.docx"),
         ("2_Cerere_inscriere.docx", SABLON_DIR / "2_Cerere_inscriere.docx"),
-        ("4_Fisa_scolarizare.docx", SABLON_DIR / "4_Fisa_scolarizare.docx"),
-        ("5_Cerere_examinare_DRPCIV.docx", SABLON_DIR / "5_Cerere_examinare_DRPCIV.docx"),
-        ("6_Declaratie_domiciliu_GDPR.docx", SABLON_DIR / "6_Declaratie_domiciliu_GDPR.docx"),
     ]
 
     zip_buf = io.BytesIO()
@@ -3373,9 +3364,6 @@ def generate_full_dosar(values: dict[str, str], orig_docs: list = None) -> tuple
     docs_to_create = [
         ("1_Contract_scolarizare.docx", SABLON_DIR / "1_Contract_scolarizare.docx"),
         ("2_Cerere_inscriere.docx", SABLON_DIR / "2_Cerere_inscriere.docx"),
-        ("4_Fisa_scolarizare.docx", SABLON_DIR / "4_Fisa_scolarizare.docx"),
-        ("5_Cerere_examinare_DRPCIV.docx", SABLON_DIR / "5_Cerere_examinare_DRPCIV.docx"),
-        ("6_Declaratie_domiciliu_GDPR.docx", SABLON_DIR / "6_Declaratie_domiciliu_GDPR.docx"),
     ]
 
     zip_buf = io.BytesIO()
