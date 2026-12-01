@@ -26,6 +26,7 @@ def _rep_pairs(sch, vals=None):
         out.extend([(r"Director\s*:\s*\.{4,}", f"Director: {dirc}"), (r"reprezentat[aÄ]\s+prin\s*\.{4,}", f"reprezentatÄ prin {dirc}")])
     if secr: out.append((r"Secretar\s*:\s*\.{4,}", f"Secretar: {secr}"))
     if int(sch.get("id", 1)) == 1: return out
+    out.append((r"MATEI\s+GHEORGHE", dirc.upper() if dirc else "............................"))
     nm = (sch.get("name") or "ÈCOALA DE ÈOFERI").strip()
     cui = (sch.get("cui") or "................").strip()
     rc = (sch.get("reg_com") or "................").strip()

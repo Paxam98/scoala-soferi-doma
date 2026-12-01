@@ -691,18 +691,22 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
-    def _get_at(nm):
+    def _get_at(nm, role=""):
         if not nm: return ""
         try:
             import saas_db as _sba
             with _sba.conn() as _ca:
-                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
-                return (r["car_plate"] or "").strip() if r else ""
+                rows_a = [dict(x) for x in _ca.execute("SELECT categories, car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchall()]
+                for ra in rows_a:
+                    cat_s = (ra.get("categories") or "").lower(); cp_s = (ra.get("car_plate") or "").strip()
+                    if role == "prof" and ("prof" in cat_s or "apl" in cp_s.lower()): return cp_s
+                    if role == "inst" and ("prof" not in cat_s or "aic" in cp_s.lower()): return cp_s
+                return (rows_a.get("car_plate") or "").strip() if rows_a else ""
         except Exception: return ""
     _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
-    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm, "prof")).strip()
     _i_nm = (values.get("instructor_auto") or "").strip().upper()
-    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm, "inst")).strip()
     c.setFont(font, 9)
     c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
@@ -1489,18 +1493,22 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
-    def _get_at(nm):
+    def _get_at(nm, role=""):
         if not nm: return ""
         try:
             import saas_db as _sba
             with _sba.conn() as _ca:
-                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
-                return (r["car_plate"] or "").strip() if r else ""
+                rows_a = [dict(x) for x in _ca.execute("SELECT categories, car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchall()]
+                for ra in rows_a:
+                    cat_s = (ra.get("categories") or "").lower(); cp_s = (ra.get("car_plate") or "").strip()
+                    if role == "prof" and ("prof" in cat_s or "apl" in cp_s.lower()): return cp_s
+                    if role == "inst" and ("prof" not in cat_s or "aic" in cp_s.lower()): return cp_s
+                return (rows_a.get("car_plate") or "").strip() if rows_a else ""
         except Exception: return ""
     _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
-    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm, "prof")).strip()
     _i_nm = (values.get("instructor_auto") or "").strip().upper()
-    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm, "inst")).strip()
     c.setFont(font, 9)
     c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
@@ -2287,18 +2295,22 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
-    def _get_at(nm):
+    def _get_at(nm, role=""):
         if not nm: return ""
         try:
             import saas_db as _sba
             with _sba.conn() as _ca:
-                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
-                return (r["car_plate"] or "").strip() if r else ""
+                rows_a = [dict(x) for x in _ca.execute("SELECT categories, car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchall()]
+                for ra in rows_a:
+                    cat_s = (ra.get("categories") or "").lower(); cp_s = (ra.get("car_plate") or "").strip()
+                    if role == "prof" and ("prof" in cat_s or "apl" in cp_s.lower()): return cp_s
+                    if role == "inst" and ("prof" not in cat_s or "aic" in cp_s.lower()): return cp_s
+                return (rows_a.get("car_plate") or "").strip() if rows_a else ""
         except Exception: return ""
     _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
-    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm, "prof")).strip()
     _i_nm = (values.get("instructor_auto") or "").strip().upper()
-    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm, "inst")).strip()
     c.setFont(font, 9)
     c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")
@@ -3084,18 +3096,22 @@ def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 7.5)
     c.drawCentredString(435, h - 280, "(nume, prenume și semnătura)")
 
-    def _get_at(nm):
+    def _get_at(nm, role=""):
         if not nm: return ""
         try:
             import saas_db as _sba
             with _sba.conn() as _ca:
-                r = _ca.execute("SELECT car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchone()
-                return (r["car_plate"] or "").strip() if r else ""
+                rows_a = [dict(x) for x in _ca.execute("SELECT categories, car_plate FROM instructors WHERE school_id=? AND lower(name)=lower(?)", (int(values.get("_school_id",1) or 1), nm.strip())).fetchall()]
+                for ra in rows_a:
+                    cat_s = (ra.get("categories") or "").lower(); cp_s = (ra.get("car_plate") or "").strip()
+                    if role == "prof" and ("prof" in cat_s or "apl" in cp_s.lower()): return cp_s
+                    if role == "inst" and ("prof" not in cat_s or "aic" in cp_s.lower()): return cp_s
+                return (rows_a.get("car_plate") or "").strip() if rows_a else ""
         except Exception: return ""
     _p_nm = (values.get("profesor_legislatie") or "").strip().upper()
-    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm)).strip()
+    _p_at = (values.get("profesor_atestat") or _get_at(_p_nm, "prof")).strip()
     _i_nm = (values.get("instructor_auto") or "").strip().upper()
-    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm)).strip()
+    _i_at = (values.get("instructor_atestat") or _get_at(_i_nm, "inst")).strip()
     c.setFont(font, 9)
     c.drawCentredString(135, h - 330, "PROFESOR DE")
     c.drawCentredString(135, h - 343, "LEGISLAȚIE")

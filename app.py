@@ -122,7 +122,7 @@ def main() -> None:
             vals["_school_id"] = _sid; vals["_school_dict"] = _sch
             vals["sedinte_teorie_json"] = json.dumps({dk:[{"data":ln.split("=")[0].strip(),"ore":int(ln.split("=")[1].strip() or 0)} for ln in st.session_state.get(f"man_{dk}","").splitlines() if "=" in ln] for dk in DISC_ORAR}, ensure_ascii=False)
             vals["orar_saptamanal_json"] = json.dumps({zi:{d:{"de":st.session_state.get(f"or_{zi}_{d}_de",""),"la":st.session_state.get(f"or_{zi}_{d}_la","")} for d in DISC_ORAR} for zi in ZILE}, ensure_ascii=False)
-            elev_dir, zip_bytes = logic.generate_full_dosar(vals, st.session_state.get("docs_1", []))
+            _pack_orar(vals); elev_dir, zip_bytes = logic.generate_full_dosar(vals, st.session_state.get("docs_1", []))
             if st.session_state.get("docs_1"):
                 ao = Path(elev_dir) / "Acte_Originale"; ao.mkdir(exist_ok=True)
                 _ = [(ao / fn).write_bytes(fb) for fn, fb in st.session_state["docs_1"]]
@@ -155,7 +155,7 @@ def main() -> None:
                     sapt = od.get("orar_saptamanal", {})
                     if not isinstance(sapt, dict): sapt = {}
                     from datetime import datetime as _dt
-                    if True:
+                    if not sapt:
                         sapt = {}
                         for dk in DISC_ORAR:
                             for it in sd_o.get(dk, []):
