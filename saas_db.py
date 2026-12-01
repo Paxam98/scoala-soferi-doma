@@ -55,31 +55,17 @@ class _PgCur:
     def fetchall(self):
         return [self._wrap(r) for r in self._c.fetchall()]
 
-_POOL = None
-def _get_pool(url):
-    global _POOL
-    if _POOL is None:
-        from psycopg2.pool import ThreadedConnectionPool
-        _POOL = ThreadedConnectionPool(1, 10, url, sslmode="require")
-    return _POOL
-
 class _PgConn:
     def __init__(self, url):
-        self._p = _get_pool(url)
-        self._cn = self._p.getconn()
-        try:
-            with self._cn.cursor() as cu: cu.execute("SELECT 1")
-        except Exception:
-            try: self._p.putconn(self._cn, close=True)
-            except Exception: pass
-            self._cn = self._p.getconn()
+        import psycopg2
+        self._cn = psycopg2.connect(url, sslmode="require", connect_timeout=4)
     def execute(self, sql, params=None):
         return _PgCur(self._cn.cursor()).execute(sql, params)
     def executescript(self, script):
         return _PgCur(self._cn.cursor()).executescript(script)
     def commit(self): self._cn.commit()
     def close(self):
-        try: self._p.putconn(self._cn)
+        try: self._cn.close()
         except Exception: pass
     def __enter__(self): return self
     def __exit__(self, exc_type, exc, tb):
