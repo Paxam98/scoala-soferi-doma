@@ -72,7 +72,7 @@ def brand_docx(docx_bytes, sch, vals=None):
         new_t = _apply_re(p.text, pairs)
         if new_t != p.text:
             if p.runs:
-                p.runs.text = new_t
+                p.runs[0].text = new_t
                 for r in p.runs[1:]: r.text = ""
             else: p.text = new_t
     for p in doc.paragraphs: _rp(p)
