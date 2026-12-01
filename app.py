@@ -95,7 +95,11 @@ def main() -> None:
             key = get_api_key()
             if key:
                 with st.spinner("Se citesc actele..."):
-                    docs_1 = list(f_ci or []) + list(f_dovada or []) + list(f_permis or []); st.session_state["docs_1"] = [(d.name, d.getvalue()) for d in docs_1]; data = logic.extract_student_data(key, docs_1)
+                    docs_1 = list(f_ci or []) + list(f_dovada or []) + list(f_permis or []); st.session_state["docs_1"] = [(d.name, d.getvalue()) for d in docs_1]
+                    try:
+                        data = logic.extract_student_data(key, docs_1)
+                    except Exception as _ex_ai:
+                        st.error(f"Eroare la citirea actelor: {_ex_ai}"); st.stop()
                     for k, v in data.items():
                         if k in ("neme", "prenume", "prenume_tata", "prenume_mama", "loc_nasterii", "judet_nastere", "ci_serie", "permis_serie_nr", "permis_categorii"): v = v.upper()
                         if k == "adresa_completa": v = clean_address(v)

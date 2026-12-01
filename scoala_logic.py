@@ -95,7 +95,7 @@ def extract_student_data(api_key: str, files: list[Any]) -> dict[str, str]:
         response_mime_type="application/json",
         system_instruction=SYSTEM_INSTRUCTION,
     )
-    models = ["gemini-2.5-flash", "gemini-2.0-flash"]
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
     resp = None
     last_err = None
     for m in models:
@@ -118,7 +118,7 @@ def extract_student_data(api_key: str, files: list[Any]) -> dict[str, str]:
 def chat_support_ai(api_key: str, school_name: str, q: str) -> str:
     sys_p = f"Esti Asistentul AI Oficial DigitalPax pentru scoala de soferi {school_name}. Raspunde cald, prietenos si pas cu pas la orice intrebare de utilizare a platformei: (1) Buton 1 Inscriere Cursant: incarcare CI/CEI/Permis, Extrage datele, Creeaza Dosarul Complet, Descarca ZIP cu 6 acte; (2) Buton 2 Update Caiet: selecteaza elevul, incarca orar ARR, Extrage Orar, Genereaza Caiet, Descarca PDF; (3) Buton 3 Cursanti si Examene: cautare AI, programare examene sala/traseu, editare/stergere elev, Update Final cu Instructor/Profesor/Director/Secretar si regenerare ZIP; (4) Buton 4 Detalii Scoala: date firma, CUI, J, ARR, logo, parola, instructori/profesori. CONFIDENTIALITATE: Nu mentiona alte scoli, tarife sau abonamente. Daca utilizatorul raporteaza o eroare tehnica, un bug sau cere o modificare in aplicatie, raspunde STRICT cu: ESCALADEAZA. Mesaj: {q}"
     client = genai.Client(api_key=api_key.strip())
-    for m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash"):
+    for m in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash"):
         try:
             r = client.models.generate_content(model=m, contents=[types.Part.from_text(text=sys_p)])
             if r and r.text: return r.text.strip()
@@ -138,7 +138,7 @@ def extract_orar_data(api_key: str, files: list, student_nume: str = "") -> dict
     parts.append(types.Part.from_text(text=prompt))
     client = genai.Client(api_key=api_key.strip())
     cfg = types.GenerateContentConfig(temperature=0, response_mime_type="application/json")
-    for m in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    for m in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.6-flash"]:
         try:
             r = client.models.generate_content(model=m, contents=parts, config=cfg)
             return json.loads((r.text or "{}").strip().removeprefix("```json").removesuffix("```").strip())
