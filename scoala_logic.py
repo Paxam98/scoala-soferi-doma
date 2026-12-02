@@ -272,12 +272,10 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
         c.setFont(font, 7); c.drawCentredString(ox + half_w / 2, 12, f"- {p_num} -")
 
     # ==================== FOAIA 1 - FATA (Coperta 4 stanga | Coperta 1 dreapta - 1:1 cu caietul vechi) ====================
-    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); c.translate(-half_w*0.0075, -h*0.006); c.scale(1.015, 1.012)
+    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState()
 
     # STANGA: Coperta 4 (Spatele caietului)
-    c.setFillColorRGB(0.08, 0.25, 0.55)
-    c.rect(20, h - 75, half_w - 40, 52, fill=1, stroke=1)
-    c.setFillColor(colors.white)
+    c.setFillColor(colors.black)
     c.setFont(bold_font, 13)
     c.drawCentredString(half_w / 2, h - 44, _wld.sd(values, "S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(bold_font, 9)
@@ -296,8 +294,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.drawString(32, h - 185, _wld.sd(values, "Autorizație A.R.R.: seria AS nr. 10426 / 04.11.2024"))
 
     if int(values.get("_school_id", 1) or 1) == 1:
-        c.setFillColorRGB(0.95, 0.97, 1.0)
-        c.rect(20, h - 320, half_w - 40, 112, fill=1, stroke=1)
+        c.rect(20, h - 320, half_w - 40, 112, fill=0, stroke=1)
         c.setFillColor(colors.black); c.setFont(bold_font, 9.5)
         c.drawCentredString(half_w / 2, h - 226, "TARIFE SERVICII SUPLIMENTARE")
         c.setFont(bold_font, 9)
@@ -333,9 +330,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.setLineWidth(0.6)
 
     # Banda albastra sus (identica cu caietul vechi)
-    c.setFillColorRGB(0.08, 0.25, 0.55)
-    c.rect(ox + 18, h - 54, half_w - 36, 32, fill=1, stroke=1)
-    c.setFillColor(colors.white)
+    c.setFillColor(colors.black)
     c.setFont(bold_font, 11.5)
     c.drawCentredString(ox + half_w / 2, h - 42, "ȘCOALA DE CONDUCĂTORI AUTO")
     c.setFillColor(colors.black)
@@ -371,38 +366,47 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
         cy -= 36
 
     # Banda albastra jos (identica cu caietul vechi)
-    c.setFillColorRGB(0.08, 0.25, 0.55)
-    c.rect(ox + 18, 22, half_w - 36, 40, fill=1, stroke=1)
-    c.setFillColor(colors.white)
+    c.setFillColor(colors.black)
     c.setFont(bold_font, 16)
     c.drawCentredString(ox + half_w / 2, 36, "CAIETUL CURSANTULUI")
     c.setFillColor(colors.black)
     c.restoreState(); c.showPage()
 
                                         # ==================== PAGINA 2 PDF (Poza 2: Plan invatamant stanga | Date firma & cursant dreapta) ====================
-    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); c.translate(-half_w*0.0075, -h*0.006); c.scale(1.015, 1.012)
-    c.setFont(bold_font, 9.5); c.drawCentredString(half_w / 2, h - 26, "PLAN DE INVATAMANT (Anexa la Programa de scolarizare)")
-    pcols = (30, 34, 34, 34, 34, 34, 34, 34, 36, 36, 44); py = h - 38; c.setFont(bold_font, 5.8); cx = 18
-    for cname, cw in zip(("Cat.", "Tot.T", "Leg.", "Prev.", "PrimA", "Cun.", "Tot.P", "Pol.", "Tras.", "ECO", "Km.min"), pcols):
-        c.rect(cx, py - 18, cw, 18); c.drawCentredString(cx + cw/2, py - 12, cname); cx += cw
-    py -= 18; c.setFont(font, 6.2)
-    for prow in (("AM","24","14","4","2","4","8","8","-","-","0"),("A1","24","14","4","2","4","26","12","14","-","60"),("A2","24","14","4","2","4","26","12","14","-","60"),("A","24","14","4","2","4","26","12","14","-","60"),("B1","24","14","4","2","4","30","8","20","2","300"),("B","24","14","4","2","4","30","8","20","2","300"),("BE","10","2","5","-","3","10","3","6","1","100"),("C1","60","15","20","2","23","30","14","12","4","200"),("C","60","15","20","2","23","40","14","22","4","250"),("CE","10","2","5","-","3","10","2","7","1","100"),("D","72","14","22","6","30","50","14","32","4","350"),("DE","10","2","5","-","3","10","2","7","1","100")):
-        cx = 18
-        for val, cw in zip(prow, pcols): c.rect(cx, py - 18, cw, 18); c.drawCentredString(cx + cw/2, py - 12, val); cx += cw
-        py -= 18
+    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState()
+    def _draw_fisa_examen_practic(x_left):
+        w_tot = 384; c0 = 316; c1 = 34; c2 = 34; yy = h - 22
+        c.setFont(bold_font, 8.2); c.drawCentredString(x_left + w_tot/2, yy, "EVIDENTA EFECTUARII ORELOR DE INSTRUCTIE PRACTICA"); yy -= 10
+        c.setFont(bold_font, 7.6); c.drawCentredString(x_left + w_tot/2, yy, "FISA EXAMEN PRACTIC SUSTINUT IN CADRUL SCOLII"); yy -= 9
+        c.setFont(font, 5.4); c.drawCentredString(x_left + w_tot/2, yy, "Anexa pentru proba practica a examinarii pentru obtinerea permisului de conducere"); yy -= 5
+        c.rect(x_left, yy - 17, c0, 17); c.setFont(bold_font, 5.4); c.drawCentredString(x_left + c0/2, yy - 7, "PENALIZAREA GRESELILOR COMISE DE CANDIDAT"); c.drawCentredString(x_left + c0/2, yy - 14, "(PUNCTE DE PENALIZARE)")
+        c.rect(x_left + c0, yy - 17, c1, 17); c.drawCentredString(x_left + c0 + c1/2, yy - 7, "Puncte"); c.drawCentredString(x_left + c0 + c1/2, yy - 14, "penaliz.")
+        c.rect(x_left + c0 + c1, yy - 17, c2, 17); c.drawCentredString(x_left + c0 + c1 + c2/2, yy - 11, "B / BE"); yy -= 17
+        for kind, txt_r, pts in rows_ep:
+            rh_e = 13.0 if kind == "H" else 16.5
+            if kind == "H": c.rect(x_left, yy - rh_e, w_tot, rh_e); c.setFont(bold_font, 5.6); c.drawString(x_left + 3, yy - rh_e + 4.0, txt_r)
+            else: c.rect(x_left, yy - rh_e, c0, rh_e); c.rect(x_left + c0, yy - rh_e, c1, rh_e); c.rect(x_left + c0 + c1, yy - rh_e, c2, rh_e); c.setFont(font, 5.4); c.drawString(x_left + 3, yy - rh_e + 5.2, txt_r); c.setFont(bold_font, 5.8); c.drawCentredString(x_left + c0 + c1/2, yy - rh_e + 5.2, pts)
+            yy -= rh_e
+        c.rect(x_left, yy - 28.5, c0, 28.5); c.setFont(bold_font, 5.5); c.drawString(x_left + 3, yy - 10, "MENTIUNI: Am finalizat examinarea la proba practica in traseu la ora ..........."); c.setFont(font, 5.3); c.drawString(x_left + 3, yy - 21, "si mi-a fost inmanat un exemplar al anexei la testul de examen.")
+        c.rect(x_left + c0, yy - 28.5, c1, 28.5); c.setFont(bold_font, 5.8); c.drawCentredString(x_left + c0 + c1/2, yy - 16, "TOTAL"); c.rect(x_left + c0 + c1, yy - 28.5, c2, 28.5); yy -= 28.5
+        c.rect(x_left, yy - 80, 118, 80); c.setFont(font, 5.4); c.drawString(x_left + 3, yy - 16, "Examinat cu auto nr. ...................."); c.drawString(x_left + 3, yy - 34, "Data examinarii: .........................."); c.drawString(x_left + 3, yy - 52, "Ora/minutul inceperii: ..................."); c.drawString(x_left + 3, yy - 70, "Ora/minutul terminarii: .................")
+        c.rect(x_left + 118, yy - 28, 134, 28); c.drawString(x_left + 121, yy - 11, "In prezenta martorului: ..........................."); c.drawCentredString(x_left + 185, yy - 23, "Semnatura martor")
+        c.rect(x_left + 118, yy - 80, 134, 52); c.drawCentredString(x_left + 185, yy - 38, "Grad profesional, numele si prenumele"); c.drawCentredString(x_left + 185, yy - 47, "examinatorului in clar si semnatura")
+        c.rect(x_left + 252, yy - 80, 66, 80); c.setFont(bold_font, 5.8); c.drawCentredString(x_left + 285, yy - 14, "CALIFICATIV"); c.rect(x_left + 318, yy - 80, 66, 80); c.setFont(font, 5.5); c.drawCentredString(x_left + 351, yy - 14, "Semnatura"); c.drawCentredString(x_left + 351, yy - 23, "candidatului")
+    _draw_fisa_examen_practic(18)
     ox = half_w
     c.rect(ox + 22, h - 165, half_w - 44, 140); c.setFont(bold_font, 9.5); c.drawString(ox + 32, h - 42, _wld.sd(values, "Scoala de conducatori auto: S.C. DOMA IMPORT-EXPORT S.R.L."))
     c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(font, 8.5); c.drawCentredString(ox + half_w / 2, h - 118, "DIRECTOR,"); c.drawCentredString(ox + half_w / 2, h - 133, ((values.get("_school_dict") or {}).get("director_name") or "").upper()); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
-    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
+    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:58]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(ox + 32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(ox + 100, cy, val if val else "................................................."); cy -= 31
     c.rect(ox + 22, 32, half_w - 44, 136); c.setFont(bold_font, 9); c.drawString(ox + 32, 148, "Alte informatii:"); c.setFont(font, 8.2)
     c.drawString(ox + 32, 122, "Nr. din registrul de evidenta a cursantilor: " + (values.get("nr_unic_arr") or "......................................"))
     c.drawString(ox + 32, 92, "Nr. si data incheierii contractului de scolarizare: " + (f"{values.get('nr_registru','')} / {values.get('data_contract','')}".strip(" /") or "............................"))
     c.drawString(ox + 32, 62, "Seria: ............................   Grupa: " + (values.get("serie_grupa") or "............................"))
     c.restoreState(); c.showPage()
-    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); c.translate(-half_w*0.0075, -h*0.006); c.scale(1.015, 1.012); draw_practica_page(half_w, "10"); ox = 0
+    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); draw_practica_page(half_w, "10"); ox = 0
     c.setFont(bold_font, 9.5); c.drawCentredString(half_w / 2, h - 26, "ORARUL pentru pregatirea teoretica")
     ocols = (58, 41, 41, 41, 41, 41, 41, 41, 41); oy = h - 36
     c.setFont(bold_font, 6); c.rect(18, oy - 36, 58, 36); c.drawCentredString(47, oy - 21, "Zilele")
@@ -431,8 +435,8 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     c.setFont(font, 8); c.drawString(26, ey2 - 90, f"D-ul(na) {nume_complet} a absolvit pregatirea practica - ........... pct.")
     c.setFont(bold_font, 8); c.drawString(34, 96, "Director, ............................ L.S."); c.drawString(225, 96, "Manager, ............................")
     c.restoreState(); c.showPage()
-    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); c.translate(-half_w*0.0075, -h*0.006); c.scale(1.015, 1.012); draw_practica_page(0, "9"); draw_teorie_page(half_w, "4"); c.restoreState(); c.showPage()
-    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); c.translate(-half_w*0.0075, -h*0.006); c.scale(1.015, 1.012); draw_teorie_page(0, "5"); draw_practica_page(half_w, "8"); c.restoreState(); c.showPage()
+    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); draw_practica_page(0, "9"); draw_teorie_page(half_w, "4"); c.restoreState(); c.showPage()
+    c.setDash(3, 3); c.line(half_w, 0, half_w, h); c.setDash(); c.saveState(); draw_teorie_page(0, "5"); draw_practica_page(half_w, "8"); c.restoreState(); c.showPage()
     c.save(); return buf.getvalue()
 
 def generate_fisa_scolarizare_pdf(values: dict[str, str]) -> bytes:
@@ -1192,7 +1196,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     c.setFont(font, 8.2); c.drawString(32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(font, 8.5); c.drawCentredString(half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(32, h - 196, "Cursant:"); cy = h - 222
-    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
+    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:58]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(100, cy, val if val else "................................................."); cy -= 31
     c.rect(22, 32, half_w - 44, 136); c.setFont(bold_font, 9); c.drawString(32, 148, "Alte informatii:"); c.setFont(font, 8.2)
     c.drawString(32, 122, "Nr. din registrul de evidenta a cursantilor: " + (values.get("nr_unic_arr") or "......................................"))
@@ -2027,7 +2031,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     c.setFont(font, 8.2); c.drawString(ox + 32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(ox + 32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(ox + 32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(font, 8.5); c.drawCentredString(ox + half_w / 2, h - 118, "DIRECTOR,"); c.drawCentredString(ox + half_w / 2, h - 133, ((values.get("_school_dict") or {}).get("director_name") or "").upper()); c.setFont(font, 8); c.drawCentredString(ox + half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(ox + 22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(ox + 32, h - 196, "Cursant:"); cy = h - 222
-    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
+    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:58]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(ox + 32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(ox + 100, cy, val if val else "................................................."); cy -= 31
     c.rect(ox + 22, 32, half_w - 44, 136); c.setFont(bold_font, 9); c.drawString(ox + 32, 148, "Alte informatii:"); c.setFont(font, 8.2)
     c.drawString(ox + 32, 122, "Nr. din registrul de evidenta a cursantilor: " + (values.get("nr_unic_arr") or "......................................"))
@@ -2796,7 +2800,7 @@ def generate_only_caiet_pdf(values: dict, target_folder: str = "") -> tuple:
     c.setFont(font, 8.2); c.drawString(32, h - 58, _wld.sd(values, "Autorizatia: seria AS, nr. 10426 / 04.11.2024")); c.drawString(32, h - 73, _wld.sd(values, "Adresa: Ramnicu Valcea, Str. Ferdinand nr. 62, Jud. Valcea")); c.drawString(32, h - 88, _wld.sd(values, "Telefon: 0350 407 582  /  E-mail: domaimportexport2007@yahoo.com"))
     c.setFont(font, 8.5); c.drawCentredString(half_w / 2, h - 122, "DIRECTOR,"); c.setFont(font, 8); c.drawCentredString(half_w / 2, h - 148, "Semnatura ..............................   L.S.")
     c.rect(22, h - 415, half_w - 44, 236); c.setFont(bold_font, 10); c.drawString(32, h - 196, "Cursant:"); cy = h - 222
-    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:46]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
+    for lbl, val in (("Numele:", values.get("nume", "")), ("Prenumele:", values.get("prenume", "")), ("C.N.P.:", values.get("cnp", "")), ("Adresa:", values.get("adresa_completa", "")[:58]), ("Telefon:", values.get("telefon", "")), ("Categoria:", values.get("categorie", ""))):
         c.setFont(font, 8.8); c.drawString(32, cy, lbl); c.setFont(bold_font, 9.5); c.drawString(100, cy, val if val else "................................................."); cy -= 31
     c.rect(22, 32, half_w - 44, 136); c.setFont(bold_font, 9); c.drawString(32, 148, "Alte informatii:"); c.setFont(font, 8.2)
     c.drawString(32, 122, "Nr. din registrul de evidenta a cursantilor: " + (values.get("nr_unic_arr") or "......................................"))
