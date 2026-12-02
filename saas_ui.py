@@ -5,6 +5,9 @@ import scoala_logic as logic
 
 def render_top_notifications(school_id=1):
     db.init_db()
+    c_q1, c_q2 = st.columns([1.3, 1.7])
+    c_q1.markdown("**Link Chestionare Online Cursanti (personalizat pe scoala):**")
+    c_q2.code(f"https://vercel.app{school_id}", language=None)
     alerts = db.get_upcoming_exams(school_id)
     if alerts: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(alerts))
 
