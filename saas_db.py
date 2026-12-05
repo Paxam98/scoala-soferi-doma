@@ -195,11 +195,27 @@ def ensure_saas_cols():
             if col not in cols: c.execute(f"ALTER TABLE schools ADD COLUMN {col} TEXT DEFAULT {dflt}")
         c.execute("UPDATE schools SET username='doma', is_superadmin='1', motto='Scoala de Soferi - Din 1998 alaturi de tine!' WHERE code='doma' AND (username IS NULL OR username='')")
 
-def auth_school_user(u, pw):
-    init_db(); ensure_saas_cols()
-    with conn() as c:
-        r = c.execute("SELECT * FROM schools WHERE lower(username)=lower(?) AND password=? AND password!=''", (u.strip(), pw.strip())).fetchone()
-        return dict(r) if r else None
+import hashlib,secrets,time
+_F={}
+def hash_pw(w):
+ s=secrets.token_hex(16)
+ return f"pbkdf2${s}${hashlib.pbkdf2_hmac('sha256',w.strip().encode(),s.encode(),120000).hex()}"
+def check_pw(w,st):
+ if not st: return False
+ if st.startswith("pbkdf2$"):
+  _,s,d=st.split("$",2)
+  return secrets.compare_digest(hashlib.pbkdf2_hmac('sha256',w.strip().encode(),s.encode(),120000).hex(),d)
+ return secrets.compare_digest(w.strip(),st.strip())
+def auth_school_user(u,pw):
+ init_db();ensure_saas_cols();uk=(u or "").strip().lower();nw=time.time();cnt,ut=_F.get(uk,(0,0))
+ if nw<ut: return None
+ with conn() as cn:
+  r=cn.execute("SELECT * FROM schools WHERE lower(username)=lower(?) AND password!=''",(uk,)).fetchone()
+  if r and check_pw(pw or "",r["password"]):
+   _F.pop(uk,None)
+   if not str(r["password"]).startswith("pbkdf2$"): cn.execute("UPDATE schools SET password=? WHERE id=?",(hash_pw(pw),r["id"]))
+   return dict(r)
+ _F[uk]=(cnt+1,nw+300 if cnt+1>=5 else 0);return None
 
 def get_school(school_id):
     init_db(); ensure_saas_cols()
