@@ -36,4 +36,21 @@ def check_login(st):
         if sub:
             sch = None
             if su_u and su_p and u.strip().lower()==su_u.lower() and secrets.compare_digest(pw.strip(), su_p):
-                sch = {"id":999,"name":"DigitalPax HQ","username":su_u,"is_superadmin":"1","active":1}
+                with db.conn() as _c:
+                    _r = _c.execute("SELECT * FROM schools WHERE lower(username)=lower(?)", (su_u,)).fetchone()
+                    if not _r:
+                        _c.execute("INSERT INTO schools (code,name,username,password,cui,motto,active,plan,is_superadmin) VALUES ('digitalpax_hq','DigitalPax - Administrare Platforma',?,?,'DIGITALPAX','Digitalizare AI',1,'OWNER','1')", (su_u, db.hash_pw(su_p)))
+                        _r = _c.execute("SELECT * FROM schools WHERE lower(username)=lower(?)", (su_u,)).fetchone()
+                    sch = dict(_r) if _r else db.get_school(1)
+            elif u_adm and p_adm and u.strip().lower()==u_adm.lower() and secrets.compare_digest(pw.strip(), p_adm):
+                sch = db.get_school(1)
+            else:
+                sch = db.auth_school_user(u, pw)
+            if sch:
+                if not sch.get("active",1): st.error("Abonament suspendat."); return False
+                sid = sch["id"]; st.session_state["logged_in"]=True; st.session_state["school_id"]=sid; st.session_state["is_superadmin"]=str(sch.get("is_superadmin","0"))=="1"
+                if rem: st.query_params["auth"] = _tok(st, sid, sch.get("username") or u.strip())
+                st.rerun()
+            else:
+                st.error("Utilizator sau parola incorecta!")
+    return False
