@@ -6,11 +6,7 @@ import scoala_logic as logic
 def render_top_notifications(school_id=1):
     db.init_db()
     url_q = f"https://paxam98.github.io/chestionare-auto/?scoala={school_id}"
-    st.markdown(f"<div style="background:linear-gradient(145deg,#ffffff,#e0f2fe);border:2px solid #38bdf8;border-radius:16px;padding:14px 20px;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.16);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:15px;font-weight:900;color:#0c4a6e">Link Chestionare Online Cursanti (Personalizat Automat)</div><div style="font-size:13px;color:#0369a1;font-weight:700;margin-top:2px">{url_q}</div></div><a href="{url_q}" target="_blank" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(29,78,216,.35)">Deschide Chestionarele</a></div>", unsafe_allow_html=True)
-    sch=db.get_school(school_id) or {}; lp=sch.get("logo_path","")
-    if lp and Path(lp).exists():
-        b64="data:image/png;base64,"+base64.b64encode(Path(lp).read_bytes()).decode()
-        with db.conn() as c: c.execute("UPDATE schools SET logo_url=? WHERE id=?",(b64,school_id))
+    st.markdown(f"<div style='background:linear-gradient(145deg,#ffffff,#e0f2fe);border:2px solid #38bdf8;border-radius:16px;padding:14px 20px;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.16);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px'><div><div style='font-size:15px;font-weight:900;color:#0c4a6e'>Link Chestionare Online Cursanti (Personalizat Automat)</div><div style='font-size:13px;color:#0369a1;font-weight:700;margin-top:2px'>{url_q}</div></div><a href='{url_q}' target='_blank' style='background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(29,78,216,.35)'>Deschide Chestionarele</a></div>", unsafe_allow_html=True)
     alerts = db.get_upcoming_exams(school_id)
     if alerts: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(alerts))
 
