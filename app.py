@@ -21,6 +21,7 @@ _sid = st.session_state.get("school_id", 1)
 _sch = st.session_state.get("_sch_cache") or _sdb.get_school(_sid); st.session_state["_sch_cache"] = _sch
 st.session_state["is_superadmin"] = (str(_sch.get("username","")).strip().lower() == "digitalpax")
 _ui_theme.apply_doma_theme(st, _sch)
+import saas_ui; saas_ui.render_top_notifications(_sid)
 if st.session_state.get("is_superadmin"):
     import saas_ui
     saas_ui.render_school_and_saas_tab(_sid, True)

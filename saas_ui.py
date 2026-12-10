@@ -5,9 +5,13 @@ import scoala_logic as logic
 
 def render_top_notifications(school_id=1):
     db.init_db()
+    sch=db.get_school(school_id) or {}; lp=sch.get("logo_path","")
+    if lp and Path(lp).exists():
+        b64="data:image/png;base64,"+base64.b64encode(Path(lp).read_bytes()).decode()
+        with db.conn() as c: c.execute("UPDATE schools SET logo_url=? WHERE id=?",(b64,school_id))
     c_q1, c_q2 = st.columns([1.3, 1.7])
     c_q1.markdown("**Link Chestionare Online Cursanti (personalizat pe scoala):**")
-    c_q2.code(f"https://vercel.app{school_id}", language=None)
+    c_q2.code(f"https://paxam98.github.io/chestionare-auto/?scoala={school_id}", language=None)
     alerts = db.get_upcoming_exams(school_id)
     if alerts: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(alerts))
 
