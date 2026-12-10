@@ -100,6 +100,12 @@ def init_db():
         except Exception:
             pass
 
+        try:
+            c.execute("ALTER TABLE schools DISABLE ROW LEVEL SECURITY")
+            c.execute("GRANT SELECT ON schools TO anon")
+        except Exception:
+            pass
+
         if not c.execute("SELECT id FROM schools WHERE code='doma'").fetchone():
             c.execute("INSERT INTO schools (code,name,cui,reg_com,auth_arr,address,phone,email,logo_path,active,plan) VALUES (?,?,?,?,?,?,?,?,?,1,'OWNER')", ('doma','S.C. DOMA IMPORT-EXPORT S.R.L.','4607359','J38/868/1993','Seria AS nr. 10426 / 04.11.2024','Str. Ferdinand nr. 62, Ramnicu Valcea, Jud. Valcea','0350 407 582','domaimportexport2007@yahoo.com','logo_flota.png'))
     sync_existing_folders()
