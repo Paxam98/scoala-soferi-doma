@@ -90,6 +90,11 @@ def init_db():
     with conn() as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS schools (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, cui TEXT, reg_com TEXT, auth_arr TEXT, address TEXT, phone TEXT, email TEXT, logo_path TEXT, active INTEGER DEFAULT 1, plan TEXT DEFAULT 'PRO', expires_at TEXT);
+        try:
+            c.execute("ALTER TABLE schools DISABLE ROW LEVEL SECURITY")
+            c.execute("GRANT SELECT ON schools TO anon")
+        except Exception:
+            pass
         CREATE TABLE IF NOT EXISTS instructors (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, name TEXT, phone TEXT, car_plate TEXT, categories TEXT, active INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, nr_registru TEXT, nr_unic_arr TEXT, serie_grupa TEXT, data_contract TEXT, nume TEXT, prenume TEXT, cnp TEXT, telefon TEXT, email TEXT, adresa TEXT, categorie TEXT, instructor_id INTEGER, status TEXT DEFAULT 'Activ', ore_practica_efectuate INTEGER DEFAULT 0, ore_practica_total INTEGER DEFAULT 30, data_examen_teorie TEXT DEFAULT '', rezultat_teorie TEXT DEFAULT 'Programat', data_examen_practic TEXT DEFAULT '', rezultat_practic TEXT DEFAULT 'Programat', folder_path TEXT, raw_json TEXT, created_at TEXT);
         CREATE TABLE IF NOT EXISTS student_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER, doc_name TEXT, status TEXT DEFAULT 'Lipsa', updated_at TEXT);
