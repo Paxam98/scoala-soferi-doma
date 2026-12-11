@@ -46,7 +46,7 @@ def render_students_and_exams_tab(school_id=1):
     st_curs = o2.selectbox("Stadiu cursant", ["Activ","Finalizat","Suspendat"], index=["Activ","Finalizat","Suspendat"].index(s.get("status") if s.get("status") in ("Activ","Finalizat","Suspendat") else "Activ"), key=f"sc_{sid}")
     if st.button("Salveaza Examenele si Progresul", type="primary", key=f"sv_{sid}"):
         with db.conn() as c: c.execute("UPDATE students SET data_examen_teorie=?, rezultat_teorie=?, data_examen_practic=?, rezultat_practic=?, ore_practica_efectuate=?, status=? WHERE id=?", (dt_teo.strip(), rz_teo, dt_pra.strip(), rz_pra, int(ore_ef), st_curs, sid))
-        st.session_state.pop("_sch_cache", None); st.success("Salvat!"); st.rerun()
+        db.get_school.clear(); st.session_state.pop("_sch_cache", None); st.success("Salvat!"); st.rerun()
     st.markdown("**Update Final Scolarizare (Instructor Auto - Profesor Legislatie - Regenerare Dosar ZIP):**")
     u1, u2, u3, u4, u5 = st.columns([1.1, 1.1, 1, 1, 1.2])
     inst_list = ["Neselectat"] + [x["name"] for x in staff if "prof" not in (x.get("categories") or "").lower()]

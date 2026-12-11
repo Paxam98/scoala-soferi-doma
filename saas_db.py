@@ -221,6 +221,8 @@ def auth_school_user(u,pw):
    return dict(r)
  _F[uk]=(cnt+1,nw+300 if cnt+1>=5 else 0);return None
 
+import streamlit as _st_c
+@_st_c.cache_data(ttl=60,show_spinner=False)
 def get_school(school_id):
     init_db(); ensure_saas_cols()
     with conn() as c:
