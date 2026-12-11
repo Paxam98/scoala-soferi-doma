@@ -70,11 +70,11 @@ def main() -> None:
     if st.session_state["_top_alerts"]: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(st.session_state["_top_alerts"]))
     _act_tab = st.session_state.get("act_tab", 1)
     _nc1, _nc2, _nc3, _nc4, _nc5 = st.columns(5)
-    if _nc1.button("1. INSCRIERE CURSANT", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1; st.rerun()
-    if _nc2.button("2. UPDATE CAIET", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2; st.rerun()
-    if _nc3.button("3. EXAMENE & EVIDENTA", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3; st.rerun()
-    if _nc4.button("4. SCOALA & ANGAJATI", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4; st.rerun()
-    if _nc5.button("5. CURSANTI & AI", use_container_width=True, type="primary" if _act_tab==5 else "secondary", key="nav_t5"): st.session_state["act_tab"]=5; st.rerun()
+    if _nc1.button("1. INSCRIERE CURSANT", use_container_width=True, type="primary" if _act_tab==1 else "secondary", key="nav_t1"): st.session_state["act_tab"]=1
+    if _nc2.button("2. UPDATE CAIET", use_container_width=True, type="primary" if _act_tab==2 else "secondary", key="nav_t2"): st.session_state["act_tab"]=2
+    if _nc3.button("3. EXAMENE & EVIDENTA", use_container_width=True, type="primary" if _act_tab==3 else "secondary", key="nav_t3"): st.session_state["act_tab"]=3
+    if _nc4.button("4. SCOALA & ANGAJATI", use_container_width=True, type="primary" if _act_tab==4 else "secondary", key="nav_t4"): st.session_state["act_tab"]=4
+    if _nc5.button("5. CURSANTI & AI", use_container_width=True, type="primary" if _act_tab==5 else "secondary", key="nav_t5"): st.session_state["act_tab"]=5
     st.divider()
 
     if _act_tab == 1:

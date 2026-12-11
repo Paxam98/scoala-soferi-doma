@@ -84,11 +84,7 @@ def conn():
  c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
 
 _INIT_DONE = False
-_IDN=False
 def init_db():
- global _IDN
- if _IDN:return
- _IDN=True
     global _INIT_DONE
     if _INIT_DONE: return
     with conn() as c:
