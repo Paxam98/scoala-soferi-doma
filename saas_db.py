@@ -185,7 +185,7 @@ def ask_students_ai(question, school_id=1):
     return "\n\n---\n\n".join(out), found
 
 def audit_extracted_data(v, school_id=1):
-    issues, ok_notes = [], []; s = re.sub(r"\D", "", str(v.get("cnp") or ""))
+    issues, ok_notes = [], []; s = re.sub(r"\\D", "", str(v.get("cnp") or ""))
     if len(s) == 13 and (sum(int(s[i]) * int("279146358279"[i]) for i in range(12)) % 11) % 10 == int(s) % 10: ok_notes.append("CNP valid matematic")
     else: issues.append("CNP invalid sau incomplet (verifica cifrele citite de AI)")
     for k, lbl in [("nume","Nume"),("prenume","Prenume"),("ci_serie","Serie CI"),("ci_nr","Numar CI"),("prenume_tata","Prenume tata"),("prenume_mama","Prenume mama"),("adresa_completa","Adresa"),("categorie","Categorie")]:
@@ -290,7 +290,7 @@ def ensure_saas_cols():
 
     if _get_db_url():
         with conn() as c:
-            c.execute("CREATE OR REPLACE FUNCTION public.check_student_login(p_school_id integer, p_nume text, p_an_nastere text) RETURNS TABLE(id integer, nume text, prenume text, categorie text) LANGUAGE sql SECURITY DEFINER AS $$ SELECT s.id, s.nume, s.prenume, s.categorie FROM public.students s WHERE s.school_id = p_school_id AND lower(trim(s.nume)) = lower(trim(p_nume)) AND (right(trim(coalesce(s.data_nasterii,'')), 4) = trim(p_an_nastere) OR concat('19', substr(regexp_replace(coalesce(s.cnp,''), '\D', '', 'g'), 2, 2)) = trim(p_an_nastere) OR concat('20', substr(regexp_replace(coalesce(s.cnp,''), '\D', '', 'g'), 2, 2)) = trim(p_an_nastere)) LIMIT 1; $$")
+            c.execute("CREATE OR REPLACE FUNCTION public.check_student_login(p_school_id integer, p_nume text, p_an_nastere text) RETURNS TABLE(id integer, nume text, prenume text, categorie text) LANGUAGE sql SECURITY DEFINER AS $$ SELECT s.id, s.nume, s.prenume, s.categorie FROM public.students s WHERE s.school_id = p_school_id AND lower(trim(s.nume)) = lower(trim(p_nume)) AND (right(trim(coalesce((s.raw_json::jsonb->>'data_nasterii'),'')), 4) = trim(p_an_nastere) OR concat('19', substr(regexp_replace(coalesce(s.cnp,''), '\\D', '', 'g'), 2, 2)) = trim(p_an_nastere) OR concat('20', substr(regexp_replace(coalesce(s.cnp,''), '\\D', '', 'g'), 2, 2)) = trim(p_an_nastere)) LIMIT 1; $$")
             c.execute("GRANT EXECUTE ON FUNCTION public.check_student_login(integer, text, text) TO anon")
             try: c.execute("GRANT SELECT, INSERT ON TABLE quiz_attempts TO anon")
             except Exception: pass
