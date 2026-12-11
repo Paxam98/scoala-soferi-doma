@@ -57,36 +57,48 @@ class _PgCur:
     def fetchall(self):
         return [self._wrap(r) for r in self._c.fetchall()]
 
+@_stc.cache_resource
+def _pg_pool(url):
+    from psycopg2.pool import ThreadedConnectionPool
+    return ThreadedConnectionPool(1, 6, url, sslmode="require", connect_timeout=4)
+
 class _PgConn:
-    def __init__(self,url): self._url=url; self._conn()
-    def _conn(self): import psycopg2; self._cn=psycopg2.connect(self._url,sslmode="require",connect_timeout=4)
+    def __init__(self,url): self._url=url; self._pool=_pg_pool(url); self._cn=self._pool.getconn()
     def execute(self,s,a=None):
         try: return _PgCur(self._cn.cursor()).execute(s,a)
-        except Exception: self._conn(); return _PgCur(self._cn.cursor()).execute(s,a)
+        except Exception:
+            try: self._pool.putconn(self._cn, close=True)
+            except Exception: pass
+            self._cn=self._pool.getconn(); return _PgCur(self._cn.cursor()).execute(s,a)
     def executescript(self,s): return _PgCur(self._cn.cursor()).executescript(s)
     def commit(self):
         try: self._cn.commit()
         except Exception: pass
     def close(self):
-        try: self._cn.rollback()
-        except Exception: pass
+        if self._cn:
+            try: self._cn.rollback(); self._pool.putconn(self._cn)
+            except Exception:
+                try: self._pool.putconn(self._cn, close=True)
+                except Exception: pass
+            self._cn=None
     def __enter__(self): return self
     def __exit__(self,e,v,tb):
-        try: self._cn.rollback() if e else self._cn.commit()
-        except Exception: pass
+        if self._cn:
+            try:
+                self._cn.rollback() if e else self._cn.commit()
+                self._pool.putconn(self._cn)
+            except Exception:
+                try: self._pool.putconn(self._cn, close=True)
+                except Exception: pass
+            self._cn=None
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
 
-_CACHED_PG=None
 def conn():
- global _CACHED_PG; u=_get_db_url()
- if u:
-  try:
-   if _CACHED_PG and getattr(_CACHED_PG._cn,"closed",1)==0: return _CACHED_PG
-  except: pass
-  _CACHED_PG=_PgConn(u); return _CACHED_PG
- c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
+    u=_get_db_url()
+    if u: return _PgConn(u)
+    c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
 
 _INIT_DONE = False
 def init_db():
