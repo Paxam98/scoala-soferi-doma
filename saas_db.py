@@ -278,6 +278,13 @@ def ensure_saas_cols():
             c.execute("ALTER TABLE schools ENABLE ROW LEVEL SECURITY")
             c.execute("DROP POLICY IF EXISTS digitalpax_public_active_schools ON schools")
             c.execute("CREATE POLICY digitalpax_public_active_schools ON schools FOR SELECT TO anon USING (active=1)")
+
+    if _get_db_url():
+        with conn() as c:
+            c.execute("CREATE OR REPLACE FUNCTION public.check_student_login(p_school_id integer, p_nume text, p_an_nastere text) RETURNS TABLE(id integer, nume text, prenume text, categorie text) LANGUAGE sql SECURITY DEFINER AS $$ SELECT s.id, s.nume, s.prenume, s.categorie FROM public.students s WHERE s.school_id = p_school_id AND lower(trim(s.nume)) = lower(trim(p_nume)) AND (right(trim(coalesce(s.data_nasterii,'')), 4) = trim(p_an_nastere) OR concat('19', substr(regexp_replace(coalesce(s.cnp,''), '\D', '', 'g'), 2, 2)) = trim(p_an_nastere) OR concat('20', substr(regexp_replace(coalesce(s.cnp,''), '\D', '', 'g'), 2, 2)) = trim(p_an_nastere)) LIMIT 1; $$")
+            c.execute("GRANT EXECUTE ON FUNCTION public.check_student_login(integer, text, text) TO anon")
+            try: c.execute("GRANT SELECT, INSERT ON TABLE quiz_attempts TO anon")
+            except Exception: pass
     compress_existing_school_logos()
 
 import hashlib,secrets,time

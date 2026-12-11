@@ -140,8 +140,7 @@ def main() -> None:
     elif _act_tab == 2:
         st.subheader("2. Update Caiet Cursant (Orar ARR, Grupa, Orele de Teorie)")
         import saas_db as _db2
-        with _db2.conn() as _c2:
-            _srows = [dict(r) for r in _c2.execute("SELECT id, nume, prenume, nr_registru, folder_path FROM students WHERE school_id=? ORDER BY id DESC", (_sid,)).fetchall()]
+        _srows = _db2.get_students_summary(_sid)
         _fmap = {f"{r['nume']} {r['prenume']} (Nr. reg: {r['nr_registru']})": f"_stu_id_{r['id']}" for r in _srows}
         _sel_lbl2 = st.selectbox("Selecteaza elevul scolii tale pentru Caietul actualizat:", list(_fmap.keys()) if _fmap else ["Niciun elev inregistrat inca"])
         sel_folder = _fmap.get(_sel_lbl2, "")
