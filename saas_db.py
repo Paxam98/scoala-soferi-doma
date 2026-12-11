@@ -57,40 +57,49 @@ class _PgCur:
     def fetchall(self):
         return [self._wrap(r) for r in self._c.fetchall()]
 
-@_stc.cache_resource
-def _pg_pool(url):
-    from psycopg2.pool import ThreadedConnectionPool
-    return ThreadedConnectionPool(1, 6, url, sslmode="require", connect_timeout=4)
-
 class _PgConn:
-    def __init__(self,url): self._url=url; self._pool=_pg_pool(url); self._cn=self._pool.getconn()
-    def execute(self,s,a=None):
-        try: return _PgCur(self._cn.cursor()).execute(s,a)
+    def __init__(self, url):
+        self._url = url
+        self._connect()
+    def _connect(self):
+        import psycopg2
+        self._cn = psycopg2.connect(
+            self._url, sslmode="require", connect_timeout=5,
+            keepalives=1, keepalives_idle=20, keepalives_interval=5, keepalives_count=3
+        )
+    def execute(self, sql, params=None):
+        try:
+            return _PgCur(self._cn.cursor()).execute(sql, params)
         except Exception:
-            try: self._pool.putconn(self._cn, close=True)
+            try: self._cn.close()
             except Exception: pass
-            self._cn=self._pool.getconn(); return _PgCur(self._cn.cursor()).execute(s,a)
-    def executescript(self,s): return _PgCur(self._cn.cursor()).executescript(s)
+            self._connect()
+            return _PgCur(self._cn.cursor()).execute(sql, params)
+    def executescript(self, script):
+        try:
+            return _PgCur(self._cn.cursor()).executescript(script)
+        except Exception:
+            try: self._cn.close()
+            except Exception: pass
+            self._connect()
+            return _PgCur(self._cn.cursor()).executescript(script)
     def commit(self):
         try: self._cn.commit()
         except Exception: pass
     def close(self):
-        if self._cn:
-            try: self._cn.rollback(); self._pool.putconn(self._cn)
-            except Exception:
-                try: self._pool.putconn(self._cn, close=True)
-                except Exception: pass
-            self._cn=None
-    def __enter__(self): return self
-    def __exit__(self,e,v,tb):
-        if self._cn:
-            try:
-                self._cn.rollback() if e else self._cn.commit()
-                self._pool.putconn(self._cn)
-            except Exception:
-                try: self._pool.putconn(self._cn, close=True)
-                except Exception: pass
-            self._cn=None
+        try: self._cn.close()
+        except Exception: pass
+    def __enter__(self):
+        return self
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if exc_type: self._cn.rollback()
+            else: self._cn.commit()
+        except Exception:
+            pass
+        finally:
+            try: self._cn.close()
+            except Exception: pass
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
