@@ -10,7 +10,8 @@ def render_top_notifications(school_id=1):
     if lp_x and Path(lp_x).exists() and not sch_x.get("logo_b64"):
         b64_x=db.compress_logo_data_uri(Path(lp_x).read_bytes())
         with db.conn() as c: c.execute("UPDATE schools SET logo_b64=? WHERE id=?",(b64_x,school_id))
-    url_q = f"https://digitalpax.vercel.app/?scoala={school_id}"
+    b64_d = base64.urlsafe_b64encode(json.dumps({k: sch_x.get(k, "") for k in ("id","code","name","motto","address","phone","categories","logo_b64","logo_url")}, ensure_ascii=False).encode()).decode().rstrip("=")
+    url_q = f"https://digitalpax.vercel.app/?scoala={school_id}#d={b64_d}"
     st.markdown(f"<div style='background:linear-gradient(145deg,#ffffff,#e0f2fe);border:2px solid #38bdf8;border-radius:16px;padding:14px 20px;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.16);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px'><div><div style='font-size:15px;font-weight:900;color:#0c4a6e'>Link Chestionare Online Cursanti (Personalizat Automat)</div><div style='font-size:13px;color:#0369a1;font-weight:700;margin-top:2px'>{url_q}</div></div><a href='{url_q}' target='_blank' style='background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(29,78,216,.35)'>Deschide Chestionarele</a></div>", unsafe_allow_html=True)
     alerts = db.get_upcoming_exams(school_id)
     st.session_state["_top_alerts"] = alerts
@@ -159,7 +160,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             Path(lp).write_bytes(raw_b)
             lb = "data:image/jpeg;base64," + base64.b64encode(raw_b).decode("ascii")
         with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, reg_com=?, email=?, arr_date=?, categories=?, address=?, phone=?, motto=?, director_name=?, secretary_name=?, logo_path=?, logo_b64=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), rc.strip(), em.strip(), adt.strip(), cats.strip(), ad.strip(), tl.strip(), mt.strip(), dir_nm.strip(), sec_nm.strip(), lp, lb, school_id))
-        st.success("Actualizat!"); st.rerun()
+        db.get_school.clear(); st.session_state.pop("_sch_cache",None); st.success("Actualizat!"); st.rerun()
     st.divider(); st.subheader("Schimba Parola Contului")
     pw1, pw2, pw3 = st.columns([1.2, 1.2, 1])
     np1 = pw1.text_input("Parola noua", type="password", key="np_1"); np2 = pw2.text_input("Confirma parola", type="password", key="np_2")
@@ -185,7 +186,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         eiph = ei3.text_input("Telefon", value=cur_i.get("phone") or "", key=f"eip_{iid}"); eicr = ei4.text_input("Nr. masina / Atestat", value=cur_i.get("car_plate") or "", key=f"eic_{iid}")
         if ei5.button("Salveaza", key=f"eisv_{iid}"):
             with db.conn() as c: c.execute("UPDATE instructors SET name=?, categories=?, phone=?, car_plate=? WHERE id=?", (einm.strip(), eirol.strip(), eiph.strip(), eicr.strip(), iid))
-            st.success("Actualizat!"); st.rerun()
+            db.get_school.clear(); st.session_state.pop("_sch_cache",None); st.success("Actualizat!"); st.rerun()
         if st.button("Sterge Persoana Selectata", key=f"eidl_{iid}"):
             with db.conn() as c: c.execute("DELETE FROM instructors WHERE id=?", (iid,))
             st.success("Sters!"); st.rerun()
@@ -217,12 +218,14 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             erc = e5.text_input("Reg. Com. (J...)", value=cur_c.get("reg_com") or "", key=f"erc_{cid}"); eem = e6.text_input("E-mail", value=cur_c.get("email") or "", key=f"eem_{cid}"); eadt = e7.text_input("Data ARR", value=cur_c.get("arr_date") or "", key=f"eadt_{cid}"); ecat = e8.text_input("Categorii", value=cur_c.get("categories") or "", key=f"ecat_{cid}")
             e9, e10, e11, e12, e13 = st.columns(5)
             ead = e9.text_input("Adresa", value=cur_c.get("address") or "", key=f"ead_{cid}"); emt = e10.text_input("Motto", value=cur_c.get("motto") or "", key=f"emt_{cid}"); edir = e11.text_input("Director", value=cur_c.get("director_name") or "", key=f"edir_{cid}"); esec = e12.text_input("Secretar", value=cur_c.get("secretary_name") or "", key=f"esec_{cid}"); epw = e13.text_input("Parola noua", key=f"epw_{cid}")
+            elg = st.file_uploader("Schimba Logo firma (PNG/JPG)", type=["png","jpg","jpeg"], key=f"elg_{cid}")
             b1, b2 = st.columns(2)
             if b1.button("Salveaza Modificarile Firmei", type="primary", key=f"bsv_{cid}"):
+                if elg: c_lb = db.compress_logo_data_uri(elg.getvalue()); db.conn().execute("UPDATE schools SET logo_b64=? WHERE id=?", (c_lb, cid))
                 with db.conn() as c:
                     c.execute("UPDATE schools SET name=?, cui=?, reg_com=?, auth_arr=?, arr_date=?, email=?, categories=?, phone=?, address=?, motto=?, director_name=?, secretary_name=? WHERE id=?", (enm.strip(), ecu.strip(), erc.strip(), ear.strip(), eadt.strip(), eem.strip(), ecat.strip(), eph.strip(), ead.strip(), emt.strip(), edir.strip(), esec.strip(), cid))
                     if epw.strip(): c.execute("UPDATE schools SET password=? WHERE id=?", (epw.strip(), cid))
-                st.success("Actualizat!"); st.rerun()
+                db.get_school.clear(); st.session_state.pop("_sch_cache",None); st.success("Actualizat!"); st.rerun()
             if b2.button(f"Schimba Status Abonament (acum: {'ACTIV' if cur_c.get('active') else 'SUSPENDAT'})", key=f"btg_{cid}"):
                 with db.conn() as c: c.execute("UPDATE schools SET active = CASE WHEN active=1 THEN 0 ELSE 1 END WHERE id=?", (cid,))
                 st.success("Status schimbat!"); st.rerun()
