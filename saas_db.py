@@ -1,7 +1,3 @@
-class _PgConn:
-    def __init__(self, url):
-        import psycopg2
-        self._cn = psycopg2.connect(url, sslmode="require", connect_timeout=4)
 import os, sqlite3, json, re
 from datetime import datetime
 from pathlib import Path
@@ -65,7 +61,7 @@ class _PgConn:
         return _PgCur(self._cn.cursor()).executescript(script)
     def commit(self): self._cn.commit()
     def close(self):
-        try: self._cn.close()
+        try: self._cn.rollback()
         except Exception: pass
     def __enter__(self): return self
     def __exit__(self, exc_type, exc, tb):
@@ -76,12 +72,15 @@ DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
 
+_CACHED_PG=None
 def conn():
-    u = _get_db_url()
-    if u: return _PgConn(u)
-    c = sqlite3.connect(DB_PATH)
-    c.row_factory = sqlite3.Row
-    return c
+ global _CACHED_PG; u=_get_db_url()
+ if u:
+  try:
+   if _CACHED_PG and getattr(_CACHED_PG._cn,"closed",1)==0: return _CACHED_PG
+  except: pass
+  _CACHED_PG=_PgConn(u); return _CACHED_PG
+ c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
 
 _INIT_DONE = False
 def init_db():
