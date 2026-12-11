@@ -58,22 +58,22 @@ class _PgCur:
         return [self._wrap(r) for r in self._c.fetchall()]
 
 class _PgConn:
-    def __init__(self, url):
-        import psycopg2
-        self._cn = psycopg2.connect(url, sslmode="require", connect_timeout=4)
-    def execute(self, sql, params=None):
-        return _PgCur(self._cn.cursor()).execute(sql, params)
-    def executescript(self, script):
-        return _PgCur(self._cn.cursor()).executescript(script)
-    def commit(self): self._cn.commit()
+    def __init__(self,url): self._url=url; self._conn()
+    def _conn(self): import psycopg2; self._cn=psycopg2.connect(self._url,sslmode="require",connect_timeout=4)
+    def execute(self,s,a=None):
+        try: return _PgCur(self._cn.cursor()).execute(s,a)
+        except Exception: self._conn(); return _PgCur(self._cn.cursor()).execute(s,a)
+    def executescript(self,s): return _PgCur(self._cn.cursor()).executescript(s)
+    def commit(self):
+        try: self._cn.commit()
+        except Exception: pass
     def close(self):
         try: self._cn.rollback()
         except Exception: pass
     def __enter__(self): return self
-    def __exit__(self, exc_type, exc, tb):
-        if exc_type: self._cn.rollback()
-        else: self._cn.commit()
-        self._cn.close()
+    def __exit__(self,e,v,tb):
+        try: self._cn.rollback() if e else self._cn.commit()
+        except Exception: pass
 DB_PATH = Path(__file__).parent / "digitalpax_saas.db"
 DOSARE_DIR = Path.home() / "Desktop" / "Dosare_Elevi"
 DOC_TYPES = ["Contract scolarizare", "Cerere inscriere + GDPR", "Copie CI / Permis", "Caietul cursantului", "Fisa de scolarizare", "Cerere examinare", "Cazier judiciar", "Aviz medical / Psihologic"]
