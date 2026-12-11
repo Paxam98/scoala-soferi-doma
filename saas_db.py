@@ -1,3 +1,4 @@
+import streamlit as _stc
 import os, sqlite3, json, re
 from datetime import datetime
 from pathlib import Path
@@ -83,7 +84,11 @@ def conn():
  c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; return c
 
 _INIT_DONE = False
+_IDN=False
 def init_db():
+ global _IDN
+ if _IDN:return
+ _IDN=True
     global _INIT_DONE
     if _INIT_DONE: return
     with conn() as c:
@@ -171,6 +176,7 @@ def audit_extracted_data(v, school_id=1):
     if dup: issues.append(f"DUPLICAT IN BAZA DE DATE: {dup['nume']} {dup['prenume']} (Nr. reg: {dup['nr_registru']})")
     return issues, ok_notes
 
+@_stc.cache_data(ttl=60,show_spinner=False)
 def get_upcoming_exams(school_id=1, days=4):
     ensure_exam_cols(); today = datetime.now().date(); alerts = []
     with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=?", (school_id,)).fetchall()]
@@ -223,6 +229,7 @@ def auth_school_user(u,pw):
 
 import streamlit as _st_c
 @_st_c.cache_data(ttl=60,show_spinner=False)
+@_stc.cache_data(ttl=60,show_spinner=False)
 def get_school(school_id):
     init_db(); ensure_saas_cols()
     with conn() as c:
