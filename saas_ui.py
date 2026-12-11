@@ -8,11 +8,12 @@ def render_top_notifications(school_id=1):
     sch_x=db.get_school(school_id) or {}
     lp_x=sch_x.get("logo_path","")
     if lp_x and Path(lp_x).exists() and not sch_x.get("logo_b64"):
-        b64_x=base64.b64encode(Path(lp_x).read_bytes()).decode()
+        b64_x=db.compress_logo_data_uri(Path(lp_x).read_bytes())
         with db.conn() as c: c.execute("UPDATE schools SET logo_b64=? WHERE id=?",(b64_x,school_id))
     url_q = f"https://digitalpax.vercel.app/?scoala={school_id}"
     st.markdown(f"<div style='background:linear-gradient(145deg,#ffffff,#e0f2fe);border:2px solid #38bdf8;border-radius:16px;padding:14px 20px;margin-bottom:14px;box-shadow:0 8px 22px rgba(2,132,199,.16);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px'><div><div style='font-size:15px;font-weight:900;color:#0c4a6e'>Link Chestionare Online Cursanti (Personalizat Automat)</div><div style='font-size:13px;color:#0369a1;font-weight:700;margin-top:2px'>{url_q}</div></div><a href='{url_q}' target='_blank' style='background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;box-shadow:0 4px 12px rgba(29,78,216,.35)'>Deschide Chestionarele</a></div>", unsafe_allow_html=True)
     alerts = db.get_upcoming_exams(school_id)
+    st.session_state["_top_alerts"] = alerts
     if alerts: st.warning("NOTIFICARI EXAMENE APROPIATE:\n\n" + "\n\n".join(alerts))
 
 def render_ai_student_assistant(school_id=1):
@@ -25,15 +26,14 @@ def render_ai_student_assistant(school_id=1):
 def render_students_and_exams_tab(school_id=1):
     db.init_db(); db.ensure_exam_cols(); sch = db.get_school(school_id)
     st.subheader("Programari Examene, Ore Practica, Editare / Stergere & Acte Dosar")
-    with db.conn() as c:
-        rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
-        staff = [dict(i) for i in c.execute("SELECT id, name, categories, car_plate FROM instructors WHERE school_id=? AND active=1", (school_id,)).fetchall()]
+    rows = db.get_students_summary(school_id)
+    staff = db.get_instructors(school_id, active_only=True)
     if not rows:
         st.info("Nu exista inca cursanti inregistrati in contul acestei scoli."); return
     opts = {f"{r['nume']} {r['prenume']} - Cat: {r['categorie']} - Nr. reg: {r['nr_registru']} - CNP: {r['cnp']}": r["id"] for r in rows}
     sid = opts[st.selectbox("Selecteaza cursantul:", list(opts.keys()))]
     with db.conn() as c:
-        s = dict(c.execute("SELECT * FROM students WHERE id=?", (sid,)).fetchone())
+        s = db.get_student_detail(sid) or {}
         docs = [dict(d) for d in c.execute("SELECT * FROM student_docs WHERE student_id=?", (sid,)).fetchall()]
     raw = json.loads(s.get("raw_json") or "{}")
     c1, c2, c3, c4 = st.columns(4)
@@ -56,8 +56,7 @@ def render_students_and_exams_tab(school_id=1):
     sel_dir = u3.text_input("Director scoala", value=raw.get("director_name") or sch.get("director_name",""), key=f"ui_dr_{sid}")
     sel_sec = u4.text_input("Secretar scoala", value=raw.get("secretary_name") or sch.get("secretary_name",""), key=f"ui_sc_{sid}")
     if u5.button("Aplica Update - Regenereaza Dosarul", use_container_width=True, key=f"up_ip_{sid}"):
-        with db.conn() as _cf:
-            _sf = dict(_cf.execute("SELECT * FROM students WHERE id=?", (sid,)).fetchone())
+        _sf = db.get_student_detail(sid) or {}
         raw = json.loads(_sf.get("raw_json") or "{}")
         for _fk in ("nume","prenume","cnp","categorie","nr_registru","data_contract","nr_unic_arr","serie_grupa","telefon","email","adresa"):
             if _sf.get(_fk): raw["adresa_completa" if _fk=="adresa" else _fk] = _sf[_fk]
@@ -153,7 +152,12 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
     dir_nm = d1.text_input("Director scoala", value=sch.get("director_name",""), key="my_dir"); sec_nm = d2.text_input("Secretar scoala", value=sch.get("secretary_name",""), key="my_sec")
     if st.button("Salveaza Datele si Logo-ul Scolii", type="primary"):
         lp = sch.get("logo_path") or "logo_flota.png"; lb = sch.get("logo_b64") or ""
-        if lg: Path("logos").mkdir(exist_ok=True); lp = f"logos/logo_{school_id}_{lg.name}"; raw_b = lg.getvalue(); Path(lp).write_bytes(raw_b); lb = base64.b64encode(raw_b).decode()
+        if lg:
+            Path("logos").mkdir(exist_ok=True)
+            raw_b = db.compress_logo_bytes(lg.getvalue())
+            lp = f"logos/logo_{school_id}_{Path(lg.name).stem}.jpg"
+            Path(lp).write_bytes(raw_b)
+            lb = "data:image/jpeg;base64," + base64.b64encode(raw_b).decode("ascii")
         with db.conn() as c: c.execute("UPDATE schools SET name=?, cui=?, auth_arr=?, reg_com=?, email=?, arr_date=?, categories=?, address=?, phone=?, motto=?, director_name=?, secretary_name=?, logo_path=?, logo_b64=? WHERE id=?", (nm.strip(), cu.strip(), ar.strip(), rc.strip(), em.strip(), adt.strip(), cats.strip(), ad.strip(), tl.strip(), mt.strip(), dir_nm.strip(), sec_nm.strip(), lp, lb, school_id))
         st.success("Actualizat!"); st.rerun()
     st.divider(); st.subheader("Schimba Parola Contului")
@@ -171,7 +175,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
         cat_val = f"{irol} ({ict.strip()})" if ict.strip() else irol
         with db.conn() as c: c.execute("INSERT INTO instructors (school_id, name, phone, car_plate, categories) VALUES (?,?,?,?,?)", (school_id, inm.strip(), iph.strip(), icr.strip(), cat_val))
         st.success("Adaugat!"); st.rerun()
-    with db.conn() as c: ir = [dict(r) for r in c.execute("SELECT id, name, categories AS rol_categorii, phone, car_plate FROM instructors WHERE school_id=?", (school_id,)).fetchall()]
+    ir = [{**x, "rol_categorii": x.get("categories")} for x in db.get_instructors(school_id, active_only=False)]
     if ir:
         st.table([{k: v for k, v in x.items() if k != "id"} for x in ir])
         sel_i_lbl = st.selectbox("Editeaza sau sterge personal:", [f"{x['id']} - {x['name']} ({x['rol_categorii']})" for x in ir], key="ed_inst_sel")
@@ -200,7 +204,7 @@ def render_school_and_saas_tab(school_id=1, is_superadmin=False):
             s_ad = sc13.text_input("Adresa sediu", key="ns_ad"); s_ph = sc14.text_input("Telefon client", key="ns_ph"); s_dir = sc15.text_input("Director", key="ns_dir"); s_sec = sc16.text_input("Secretar", key="ns_sec")
             _sub_ns = st.form_submit_button("Creeaza Cont Scoala Clienta", type="primary")
         if _sub_ns and s_cd.strip() and s_nm.strip() and s_us.strip() and s_pw.strip():
-            lb = base64.b64encode(s_lg.getvalue()).decode() if s_lg else ""
+            lb = db.compress_logo_data_uri(s_lg.getvalue()) if s_lg else ""
             with db.conn() as c: c.execute("INSERT OR IGNORE INTO schools (code, name, username, password, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_b64, active, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'PRO')", (s_cd.strip().lower(), s_nm.strip(), s_us.strip(), s_pw.strip(), s_cu.strip(), s_rc.strip(), s_ar.strip(), s_adt.strip(), s_em.strip(), s_cat.strip(), s_ad.strip(), s_ph.strip(), s_mt.strip(), s_dir.strip(), s_sec.strip(), lb))
             st.success("Cont client DigitalPax creat!"); st.rerun()
         clients = [x for x in sr if str(x.get("is_superadmin","0")) != "1" and x.get("username") != "digitalpax"]
@@ -270,8 +274,7 @@ def render_students_search_ai_tab(school_id=1):
     with st.expander("Chat AI DigitalPax - Suport Tehnic / WhatsApp", expanded=False):
         render_support_ai_chat(sch)
     st.divider()
-    with db.conn() as c:
-        rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
+    rows = db.get_students_summary(school_id)
     if not rows:
         st.info("Nu exista inca cursanti inregistrati in contul acestei scoli."); return
     st.subheader("Cautare Rapida Cursanti - Fisa Completa Date")
@@ -282,7 +285,8 @@ def render_students_search_ai_tab(school_id=1):
         st.dataframe([{"Nr.Reg": r.get("nr_registru",""), "Nr.ARR": r.get("nr_unic_arr",""), "Grupa": r.get("serie_grupa",""), "Data Contract": r.get("data_contract",""), "Nume": r.get("nume",""), "Prenume": r.get("prenume",""), "CNP": r.get("cnp",""), "Cat.": r.get("categorie",""), "Telefon": r.get("telefon",""), "E-mail": r.get("email",""), "Adresa": r.get("adresa",""), "Teorie": f"{r.get('data_examen_teorie') or '-'} ({r.get('rezultat_teorie') or '-'})", "Practic": f"{r.get('data_examen_practic') or '-'} ({r.get('rezultat_practic') or '-'})"} for r in filt_rows], use_container_width=True, hide_index=True)
         if q_fast:
             for rf in filt_rows[:10]:
-                rw = json.loads(rf.get("raw_json") or "{}")
+                _detail = db.get_student_detail(rf["id"]) or {}
+                rw = json.loads(_detail.get("raw_json") or "{}")
                 with st.expander(f"Fisa completa: {rf.get('nume','')} {rf.get('prenume','')} - Cat. {rf.get('categorie','-')} - Grupa {rf.get('serie_grupa') or rw.get('serie_grupa') or '-'}", expanded=True):
                     fc1, fc2, fc3 = st.columns(3)
                     fc1.markdown(f"""**Nume si prenume:** {rf.get('nume','')} {rf.get('prenume','')}

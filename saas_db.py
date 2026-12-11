@@ -1,5 +1,5 @@
 import streamlit as _stc
-import os, sqlite3, json, re
+import os, sqlite3, json, re, io, base64
 from datetime import datetime
 from pathlib import Path
 
@@ -33,6 +33,11 @@ class _PgCur:
     def execute(self, sql, params=None):
         ts = self._tr(sql)
         self._c.execute(ts, tuple(params) if params is not None else None)
+        if re.match(r"\s*(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE)\b", ts, flags=re.IGNORECASE):
+            try:
+                _invalidate_cached_reads()
+            except Exception:
+                pass
         if "RETURNING id" in ts:
             try:
                 r = self._c.fetchone()
@@ -94,11 +99,6 @@ def init_db():
         CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY AUTOINCREMENT, school_id INTEGER, nr_registru TEXT, nr_unic_arr TEXT, serie_grupa TEXT, data_contract TEXT, nume TEXT, prenume TEXT, cnp TEXT, telefon TEXT, email TEXT, adresa TEXT, categorie TEXT, instructor_id INTEGER, status TEXT DEFAULT 'Activ', ore_practica_efectuate INTEGER DEFAULT 0, ore_practica_total INTEGER DEFAULT 30, data_examen_teorie TEXT DEFAULT '', rezultat_teorie TEXT DEFAULT 'Programat', data_examen_practic TEXT DEFAULT '', rezultat_practic TEXT DEFAULT 'Programat', folder_path TEXT, raw_json TEXT, created_at TEXT);
         CREATE TABLE IF NOT EXISTS student_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER, doc_name TEXT, status TEXT DEFAULT 'Lipsa', updated_at TEXT);
         """)
-        try:
-            c.execute("GRANT SELECT ON schools TO anon")
-        except Exception:
-            try: c._cn.rollback()
-            except Exception: pass
         if not c.execute("SELECT id FROM schools WHERE code='doma'").fetchone():
             c.execute("INSERT INTO schools (code,name,cui,reg_com,auth_arr,address,phone,email,logo_path,active,plan) VALUES (?,?,?,?,?,?,?,?,?,1,'OWNER')", ('doma','S.C. DOMA IMPORT-EXPORT S.R.L.','4607359','J38/868/1993','Seria AS nr. 10426 / 04.11.2024','Str. Ferdinand nr. 62, Ramnicu Valcea, Jud. Valcea','0350 407 582','domaimportexport2007@yahoo.com','logo_flota.png'))
     sync_existing_folders()
@@ -145,21 +145,22 @@ def save_student(v, folder_path="", school_id=1, conn_obj=None):
 def ask_students_ai(question, school_id=1):
     stop = {"nr","numar","registru","arr","unic","adresa","prenume","parinti","tata","mama","cnp","tel","telefon","grupa","serie","examen","la","de","din","pentru","ce","are","lui","ei","ex"}
     q = [w for w in re.sub(r"[a-z0-9 ]+", " ", (question or "").lower()).split() if len(w) >= 2 and w not in stop]
-    with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()]
+    rows = get_students_summary(school_id)
     if not rows: return "Nu exista inca cursanti in baza de date.", []
     matches = []
-    for r in rows:
-        blob = f"{r.get('nume','')} {r.get('prenume','')} {r.get('cnp','')} {r.get('nr_registru','')} {r.get('nr_unic_arr','')} {r.get('serie_grupa','')} {r.get('telefon','')}".lower()
-        sc = sum(2 if w in f"{r.get('nume','')} {r.get('prenume','')}".lower() else 1 for w in q if w in blob)
-        if sc > 0: matches.append((sc, r))
-    matches.sort(key=lambda x: x, reverse=True)
-    found = [m for m in matches[:5]] if matches else rows[:3]
+    for row in rows:
+        blob = f"{row.get('nume','')} {row.get('prenume','')} {row.get('cnp','')} {row.get('nr_registru','')} {row.get('nr_unic_arr','')} {row.get('serie_grupa','')} {row.get('telefon','')}".lower()
+        score = sum(2 if w in f"{row.get('nume','')} {row.get('prenume','')}".lower() else 1 for w in q if w in blob)
+        if score > 0: matches.append((score, row))
+    matches.sort(key=lambda item: item[0], reverse=True)
+    found = [item[1] for item in matches[:5]] if matches else rows[:3]
     out = []
-    for r in found:
-        raw = json.loads(r.get('raw_json') or '{}')
-        arr = r.get('nr_unic_arr') or raw.get('nr_unic_arr') or '-'
-        grp = r.get('serie_grupa') or raw.get('serie_grupa') or '-'
-        out.append(f"**{r.get('nume','')} {r.get('prenume','')}** (Cat. **{r.get('categorie','-')}**)\n- Nr. registru: **{r.get('nr_registru','-')}** - Nr. unic ARR: **{arr}** - Grupa: **{grp}** - Data contract: **{r.get('data_contract','-')}**\n- CNP: `{r.get('cnp','-')}` - CI/CEI: {raw.get('ci_serie','')} {raw.get('ci_nr','-')} - Tel: **{r.get('telefon','-')}**\n- Parinti: Tata **{raw.get('prenume_tata','-')}**, Mama **{raw.get('prenume_mama','-')}**\n- Adresa: {r.get('adresa','-')}\n- Examen Teorie: **{r.get('data_examen_teorie') or 'Neprogramat'}** ({r.get('rezultat_teorie','-')}) - Examen Practic: **{r.get('data_examen_practic') or 'Neprogramat'}** ({r.get('rezultat_practic','-')})")
+    for row in found:
+        detail = get_student_detail(row["id"]) or {}
+        raw = json.loads(detail.get("raw_json") or "{}")
+        arr = row.get("nr_unic_arr") or raw.get("nr_unic_arr") or "-"
+        grp = row.get("serie_grupa") or raw.get("serie_grupa") or "-"
+        out.append(f"**{row.get('nume','')} {row.get('prenume','')}** (Cat. **{row.get('categorie','-')}**)\n- Nr. registru: **{row.get('nr_registru','-')}** - Nr. unic ARR: **{arr}** - Grupa: **{grp}** - Data contract: **{row.get('data_contract','-')}**\n- CNP: `{row.get('cnp','-')}` - CI/CEI: {raw.get('ci_serie','')} {raw.get('ci_nr','-')} - Tel: **{row.get('telefon','-')}**\n- Parinti: Tata **{raw.get('prenume_tata','-')}**, Mama **{raw.get('prenume_mama','-')}**\n- Adresa: {row.get('adresa','-')}\n- Examen Teorie: **{row.get('data_examen_teorie') or 'Neprogramat'}** ({row.get('rezultat_teorie','-')}) - Examen Practic: **{row.get('data_examen_practic','-')}** ({row.get('rezultat_practic','-')})")
     return "\n\n---\n\n".join(out), found
 
 def audit_extracted_data(v, school_id=1):
@@ -175,7 +176,7 @@ def audit_extracted_data(v, school_id=1):
 @_stc.cache_data(ttl=60,show_spinner=False)
 def get_upcoming_exams(school_id=1, days=4):
     ensure_exam_cols(); today = datetime.now().date(); alerts = []
-    with conn() as c: rows = [dict(r) for r in c.execute("SELECT * FROM students WHERE school_id=?", (school_id,)).fetchall()]
+    with conn() as c: rows = [dict(r) for r in c.execute("SELECT nume, prenume, categorie, telefon, data_examen_teorie, rezultat_teorie, data_examen_practic, rezultat_practic FROM students WHERE school_id=?", (school_id,)).fetchall()]
     for r in rows:
         for kind, dc, rc in [("TEORIE (Sala)", "data_examen_teorie", "rezultat_teorie"), ("PRACTIC (Traseu)", "data_examen_practic", "rezultat_practic")]:
             ds = (r.get(dc) or "").strip()
@@ -187,6 +188,64 @@ def get_upcoming_exams(school_id=1, days=4):
                     break
                 except ValueError: pass
     return alerts
+
+
+_LOGO_MIGRATION_DONE = False
+
+def compress_logo_bytes(raw, max_width=380, max_bytes=40 * 1024):
+    from PIL import Image
+    if not raw: return b""
+    image = Image.open(io.BytesIO(raw)); image.load()
+    resampling = getattr(Image, "Resampling", Image).LANCZOS
+    image.thumbnail((max_width, 2400), resampling)
+    if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+        rgba = image.convert("RGBA"); bg = Image.new("RGB", rgba.size, "white")
+        bg.paste(rgba, mask=rgba.getchannel("A")); image = bg
+    else: image = image.convert("RGB")
+    quality = 84
+    for _ in range(14):
+        out = io.BytesIO(); image.save(out, format="JPEG", quality=quality, optimize=True, progressive=True)
+        data = out.getvalue()
+        if len(data) <= max_bytes: return data
+        if quality > 42: quality -= 7
+        else:
+            size = (max(80, int(image.width * .88)), max(80, int(image.height * .88)))
+            if size == image.size: break
+            image = image.resize(size, resampling); quality = 72
+    out = io.BytesIO(); image.save(out, format="JPEG", quality=35, optimize=True, progressive=True)
+    data = out.getvalue()
+    if len(data) > max_bytes: raise ValueError("Logo-ul nu poate fi comprimat sub 40 KB.")
+    return data
+
+def compress_logo_data_uri(raw):
+    if isinstance(raw, str):
+        value = raw.strip()
+        if not value: return ""
+        if value.startswith("data:"): value = value.split(",", 1)[1] if "," in value else ""
+        raw = base64.b64decode(value)
+    data = compress_logo_bytes(raw)
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+
+def compress_existing_school_logos():
+    global _LOGO_MIGRATION_DONE
+    if _LOGO_MIGRATION_DONE: return 0
+    try:
+        changed = 0
+        with conn() as c:
+            rows = c.execute("SELECT id, logo_b64, logo_path FROM schools").fetchall()
+            for row in rows:
+                old = (row["logo_b64"] or "").strip(); raw = old
+                if not raw and row["logo_path"] and Path(row["logo_path"]).is_file():
+                    raw = base64.b64encode(Path(row["logo_path"]).read_bytes()).decode("ascii")
+                if not raw: continue
+                try: new = compress_logo_data_uri(raw)
+                except Exception: continue
+                if new != old:
+                    c.execute("UPDATE schools SET logo_b64=? WHERE id=?", (new, row["id"])); changed += 1
+        _LOGO_MIGRATION_DONE = True
+        return changed
+    except Exception:
+        return 0
 
 _SA_DONE = False
 def ensure_saas_cols():
@@ -200,6 +259,14 @@ def ensure_saas_cols():
         for col, dflt in [("username","''"),("password","''"),("is_superadmin","0"),("motto","'Scoala de Soferi - Partener DigitalPax'"),("logo_b64","''"),("reg_com","''"),("email","''"),("arr_date","''"),("categories","'AM, A1, A2, A, B, BE, C, CE'"),("director_name","''"),("secretary_name","''")]:
             if col not in cols: c.execute(f"ALTER TABLE schools ADD COLUMN {col} TEXT DEFAULT {dflt}")
         c.execute("UPDATE schools SET username='doma', is_superadmin='1', motto='Scoala de Soferi - Din 1998 alaturi de tine!' WHERE code='doma' AND (username IS NULL OR username='')")
+    if _get_db_url():
+        with conn() as c:
+            c.execute("REVOKE SELECT ON TABLE schools FROM anon")
+            c.execute("GRANT SELECT (id, code, name, address, phone, motto, categories, logo_b64, logo_path, active) ON TABLE schools TO anon")
+            c.execute("ALTER TABLE schools ENABLE ROW LEVEL SECURITY")
+            c.execute("DROP POLICY IF EXISTS digitalpax_public_active_schools ON schools")
+            c.execute("CREATE POLICY digitalpax_public_active_schools ON schools FOR SELECT TO anon USING (active=1)")
+    compress_existing_school_logos()
 
 import hashlib,secrets,time
 _F={}
@@ -223,14 +290,44 @@ def auth_school_user(u,pw):
    return dict(r)
  _F[uk]=(cnt+1,nw+300 if cnt+1>=5 else 0);return None
 
-import streamlit as _st_c
-@_st_c.cache_data(ttl=60,show_spinner=False)
-@_stc.cache_data(ttl=60,show_spinner=False)
+@_stc.cache_data(ttl=300, show_spinner=False)
 def get_school(school_id):
     init_db(); ensure_saas_cols()
     with conn() as c:
-        r = c.execute("SELECT * FROM schools WHERE id=?", (school_id,)).fetchone()
+        r = c.execute("SELECT id, code, name, username, cui, reg_com, auth_arr, arr_date, email, categories, address, phone, motto, director_name, secretary_name, logo_path, logo_b64, active, plan, is_superadmin FROM schools WHERE id=?", (school_id,)).fetchone()
         return dict(r) if r else None
+
+@_stc.cache_data(ttl=300, show_spinner=False)
+def get_students_summary(school_id):
+    with conn() as c:
+        rows = c.execute("SELECT id, school_id, nr_registru, nr_unic_arr, serie_grupa, data_contract, nume, prenume, cnp, telefon, email, adresa, categorie, status, ore_practica_efectuate, ore_practica_total, data_examen_teorie, rezultat_teorie, data_examen_practic, rezultat_practic, folder_path, created_at FROM students WHERE school_id=? ORDER BY id DESC", (school_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+@_stc.cache_data(ttl=300, show_spinner=False)
+def get_student_detail(student_id):
+    with conn() as c:
+        row = c.execute("SELECT * FROM students WHERE id=?", (student_id,)).fetchone()
+        return dict(row) if row else None
+
+@_stc.cache_data(ttl=300, show_spinner=False)
+def get_instructors(school_id, active_only=True):
+    query = "SELECT id, name, categories, phone, car_plate FROM instructors WHERE school_id=?"
+    if active_only: query += " AND active=1"
+    query += " ORDER BY id DESC"
+    with conn() as c:
+        rows = c.execute(query, (school_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+def _invalidate_cached_reads():
+    for name in ("get_school", "get_students_summary", "get_student_detail", "get_instructors", "get_upcoming_exams"):
+        cached = globals().get(name); clear = getattr(cached, "clear", None)
+        if callable(clear): clear()
+    try:
+        _stc.session_state.pop("_sch_cache", None)
+        _stc.session_state.pop("_top_alerts", None)
+    except Exception:
+        pass
+
 
 def enable_pg_security():
     if not _get_db_url(): return
