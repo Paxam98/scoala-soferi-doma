@@ -197,9 +197,15 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     half_w = w / 2
 
     def draw_fleet_graphic(gx: float, gy: float, gw: float, gh: float):
-        logo_path = _wld.get_logo_for_values(values, BASE_DIR / "logo_flota.png")
-        if logo_path.exists():
-            c.drawImage(str(logo_path), gx, gy, width=gw, height=gh, preserveAspectRatio=True, anchor="c", mask="auto")
+        from PIL import Image as _PILImg
+        from reportlab.lib.utils import ImageReader as _ImgR
+        for lp in (_wld.get_logo_for_values(values, BASE_DIR / "logo_flota.png"), BASE_DIR / "logo_flota.png"):
+            try:
+                if lp and lp.exists():
+                    _b = io.BytesIO(); _PILImg.open(lp).convert("RGBA").save(_b, format="PNG"); _b.seek(0)
+                    c.drawImage(_ImgR(_b), gx, gy, width=gw, height=gh, preserveAspectRatio=True, anchor="c", mask="auto"); break
+            except Exception:
+                continue
 
     def draw_practica_page(ox: float, p_num: str):
         c.setFont(font, 8.8); c.drawCentredString(ox + half_w / 2, h - 22, "EVIDENTA EFECTUARII ORELOR DE INSTRUIRE PRACTICA")
