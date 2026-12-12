@@ -120,6 +120,7 @@ def main() -> None:
         col3.selectbox("Categoria solicitata", ["","B","B(Cutie automata)","BE","C","CE","D","A","A1","A2","AM"], key="categorie")
         for k, lbl in (("pret_curs","Pret curs"),("permis_serie_nr","Permis Serie/Nr"),("permis_categorii","Permis Categorii"),("permis_eliberat_de","Permis Eliberat de"),("permis_data_eliberare","Permis Data eliberare"),("permis_data_expirare","Permis Expira la")): col3.text_input(lbl, key=k)
         if st.button("Creeaza Dosarul Complet (6 documente)", type="primary"):
+          with st.spinner("Se genereaza dosarul complet..."):
             vals = {k: st.session_state.get(k, "") for k in ALL_FIELDS}
             vals["_school_id"] = _sid; vals["_school_dict"] = _sch
             vals["sedinte_teorie_json"] = json.dumps({dk:[{"data":ln.split("=")[0].strip(),"ore":int(ln.split("=")[1].strip() or 0)} for ln in st.session_state.get(f"man_{dk}","").splitlines() if "=" in ln] for dk in DISC_ORAR}, ensure_ascii=False)

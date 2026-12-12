@@ -105,7 +105,7 @@ def brand_docx(docx_bytes, sch, vals=None):
         for p in sec.footer.paragraphs: _rp(p)
     out = io.BytesIO(); doc.save(out); raw = out.getvalue()
     if int((sch or {}).get("id", 1)) != 1 and (sch or {}).get("logo_b64"):
-        logo_raw = base64.b64decode(sch["logo_b64"])
+        logo_raw = base64.b64decode(sch["logo_b64"].split(",",1)[-1])
         zin = zipfile.ZipFile(io.BytesIO(raw), "r")
         zout_buf = io.BytesIO()
         with zipfile.ZipFile(zout_buf, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -117,9 +117,10 @@ def brand_docx(docx_bytes, sch, vals=None):
 def get_logo_for_values(values, default_path):
     sch = values.get("_school_dict") or {}
     if not sch or int(sch.get("id", 1)) == 1: return default_path
+    default_path = Path("__none__")
     if sch.get("logo_b64"):
         tmp = Path("/tmp" if Path("/tmp").exists() else ".") / f"logo_sch_{sch['id']}.png"
-        tmp.write_bytes(base64.b64decode(sch["logo_b64"]))
+        tmp.write_bytes(base64.b64decode(sch["logo_b64"].split(",",1)[-1]))
         return tmp
     lp = Path(sch.get("logo_path") or "")
     return lp if lp.exists() else default_path

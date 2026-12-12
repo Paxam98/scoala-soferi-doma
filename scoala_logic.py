@@ -208,7 +208,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     def draw_fleet_graphic(gx: float, gy: float, gw: float, gh: float):
         from PIL import Image as _PILImg
         from reportlab.lib.utils import ImageReader as _ImgR
-        for lp in (_wld.get_logo_for_values(values, BASE_DIR / "logo_flota.png"), BASE_DIR / "logo_flota.png"):
+        for lp in (_wld.get_logo_for_values(values, BASE_DIR / "logo_flota.png"),):
             try:
                 if lp and lp.exists():
                     _b = io.BytesIO(); _PILImg.open(lp).convert("RGBA").save(_b, format="PNG"); _b.seek(0)
