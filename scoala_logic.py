@@ -212,7 +212,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
             try:
                 if lp and lp.exists():
                     _b = io.BytesIO(); _PILImg.open(lp).convert("RGBA").save(_b, format="PNG"); _b.seek(0)
-                    _safe_img(c, _ImgR(_b), gx, gy, gw, gh); break
+                    c.drawImage(_ImgR(_b), gx, gy, width=gw, height=gh, preserveAspectRatio=True, anchor="c", mask="auto"); break
             except Exception:
                 continue
 
