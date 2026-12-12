@@ -1,3 +1,12 @@
+def _safe_img(c, src, x, y, w, h):
+    try:
+        from PIL import Image as _I
+        from reportlab.lib.utils import ImageReader as _R
+        _b=io.BytesIO(); _I.open(src).convert("RGBA").save(_b,format="PNG"); _b.seek(0)
+        _safe_img(c, _R(_b), x, y, w, h)
+    except Exception:
+        pass
+
 import white_label_docs as _wld
 import io
 import json
@@ -203,7 +212,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
             try:
                 if lp and lp.exists():
                     _b = io.BytesIO(); _PILImg.open(lp).convert("RGBA").save(_b, format="PNG"); _b.seek(0)
-                    c.drawImage(_ImgR(_b), gx, gy, width=gw, height=gh, preserveAspectRatio=True, anchor="c", mask="auto"); break
+                    _safe_img(c, _ImgR(_b), gx, gy, gw, gh); break
             except Exception:
                 continue
 
