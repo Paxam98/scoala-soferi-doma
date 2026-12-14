@@ -197,7 +197,7 @@ def generate_caiet_brosura_pdf(values: dict[str, str]) -> bytes:
     """Genereaza Caietul Cursantului (3 foi A4 landscape fata-verso = 12 pagini A5) 1:1 cu caietul scolii."""
     font = _register_font()
     bold_font = "Helvetica-Bold"
-    for bp in (str(BASE_DIR / "arialbd.ttf"), r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
+    for bp in (str(BASE_DIR / "arial.ttf"), r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBoldCaiet", bp))
@@ -894,7 +894,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
         ty -= rh
 
         bold_font = "Helvetica-Bold"
-    for bp in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
+    for bp in [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBold", bp))
@@ -999,7 +999,7 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
     """Genereaza Formularul privind consimtamantul/depunerea certificatului de cazier judiciar (1 pagina A4)."""
     font = _register_font()
     bold_font = "Helvetica-Bold"
-    for bp in (str(BASE_DIR / "arialbd.ttf"), r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
+    for bp in (str(BASE_DIR / "arial.ttf"), r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBoldCaz", bp))
@@ -1696,7 +1696,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
         ty -= rh
 
         bold_font = "Helvetica-Bold"
-    for bp in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
+    for bp in [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBold", bp))
@@ -1801,7 +1801,7 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
     """Genereaza Formularul privind consimtamantul/depunerea certificatului de cazier judiciar (1 pagina A4)."""
     font = _register_font()
     bold_font = "Helvetica-Bold"
-    for bp in (str(BASE_DIR / "arialbd.ttf"), r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
+    for bp in (str(BASE_DIR / "arial.ttf"), r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBoldCaz", bp))
@@ -2498,7 +2498,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
         ty -= rh
 
         bold_font = "Helvetica-Bold"
-    for bp in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
+    for bp in [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBold", bp))
@@ -2603,7 +2603,7 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
     """Genereaza Formularul privind consimtamantul/depunerea certificatului de cazier judiciar (1 pagina A4)."""
     font = _register_font()
     bold_font = "Helvetica-Bold"
-    for bp in (str(BASE_DIR / "arialbd.ttf"), r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
+    for bp in (str(BASE_DIR / "arial.ttf"), r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBoldCaz", bp))
@@ -3299,7 +3299,7 @@ def generate_cerere_examinare_pdf(values: dict[str, str]) -> bytes:
         ty -= rh
 
         bold_font = "Helvetica-Bold"
-    for bp in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
+    for bp in [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"]:
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBold", bp))
@@ -3404,7 +3404,7 @@ def generate_formular_cazier_pdf(values: dict[str, str]) -> bytes:
     """Genereaza Formularul privind consimtamantul/depunerea certificatului de cazier judiciar (1 pagina A4)."""
     font = _register_font()
     bold_font = "Helvetica-Bold"
-    for bp in (str(BASE_DIR / "arialbd.ttf"), r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
+    for bp in (str(BASE_DIR / "arial.ttf"), r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\timesbd.ttf"):
         if os.path.exists(bp):
             try:
                 pdfmetrics.registerFont(TTFont("DocBoldCaz", bp))
