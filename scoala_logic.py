@@ -49,7 +49,7 @@ Dacă o informație lipsește, lasă "". Nu inventa date."""
 
 
 def _register_font() -> str:
-    for p in (BASE_DIR / "arial.ttf", Path(r"C:\Windows\Fonts\arial.ttf")):
+    for p in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), BASE_DIR / "arial.ttf", Path(r"C:\Windows\Fonts\arial.ttf")):
         if p.exists():
             try:
                 pdfmetrics.registerFont(TTFont("DocFont", str(p)))
