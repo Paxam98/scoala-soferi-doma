@@ -1,3 +1,9 @@
+from reportlab.pdfgen import canvas as _cv
+_tr=str.maketrans("ȘșȚț","ŞşŢţ")
+for _m in ("drawString","drawCentredString","drawRightString"):
+    _orig=getattr(_cv.Canvas,_m)
+    setattr(_cv.Canvas,_m,lambda self,x,y,s,_o=_orig:_o(self,x,y,str(s).translate(_tr)))
+
 def _safe_img(c, src, x, y, w, h):
     try:
         from PIL import Image as _I
